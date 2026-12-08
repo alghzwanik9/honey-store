@@ -1,88 +1,23 @@
 <?php
 
 use App\Http\Controllers\CheckoutController;
+use App\Http\Controllers\HomeController;
+use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProfileController;
-use App\Models\Product;
+use App\Http\Controllers\SitemapController;
 use Illuminate\Support\Facades\Route;
 
 // --- Public Routes ---
 
-Route::get('/', function () {
-    // If there is a search or category filter, use pagination
-    if (request('search') || request('category')) {
-        $query = Product::with('category')
-            ->where('is_active', true)
-            ->where('stock', '>', 0);
+Route::get('/', HomeController::class)->name('home');
 
-        if (request('search')) {
-            // بحث ذكي: نكسّر الجملة لكلمات، ونحذف "ال" التعريف من كل كلمة
-            $rawTerms = preg_split('/\s+/', trim(request('search')), -1, PREG_SPLIT_NO_EMPTY);
-            $terms = array_map(fn($t) => preg_replace('/^ال/', '', $t), $rawTerms);
-            $terms = array_filter($terms); // نزيل الكلمات الفارغة
-
-            foreach ($terms as $term) {
-                $query->where(function ($q) use ($term) {
-                    $q->where('name', 'like', '%' . $term . '%')
-                      ->orWhere('description', 'like', '%' . $term . '%')
-                      ->orWhereHas('category', fn($c) => $c->where('name', 'like', '%' . $term . '%'));
-                });
-            }
-        }
-
-        if (request('category')) {
-            $query->whereHas('category', function ($q) {
-                $q->where('slug', request('category'));
-            });
-        }
-
-        $products = $query->paginate(12);
-
-        return view('home', [
-            'products' => $products,
-            'isFiltered' => true
-        ]);
-    }
-
-    // Default Home Page view - Grouped by Category
-    $categoriesWithProducts = \App\Models\Category::where('slug', '!=', 'honey')
-        ->with(['products' => function($q) {
-            $q->where('is_active', true)->where('stock', '>', 0);
-        }])->get()->filter(function ($category) {
-            return $category->products->count() > 0;
-        });
-
-    $newProductsActive = \App\Models\Setting::where('key', 'new_products_active')->value('value') == '1';
-    $newProducts = collect();
-    if ($newProductsActive) {
-        $count = \App\Models\Setting::where('key', 'new_products_count')->value('value') ?: 4;
-        $newProducts = Product::with('category')->where('is_active', true)->where('stock', '>', 0)->orderBy('created_at', 'desc')->take((int)$count)->get();
-    }
-
-    return view('home', [
-        'isFiltered' => false,
-        'categoriesWithProducts' => $categoriesWithProducts,
-        'newProductsActive' => $newProductsActive,
-        'newProducts' => $newProducts
-    ]);
-})->name('home');
-
-Route::get('/products/{product:slug}', function (Product $product) {
-    return view('products.show', ['product' => $product]);
-})->name('products.show');
+Route::get('/products/{product:slug}', [ProductController::class, 'show'])->name('products.show');
 
 // AI Chat Route (Public)
 Route::post('/chat', [\App\Http\Controllers\ChatController::class, 'sendMessage'])->name('chat.send');
 
 // Sitemap
-Route::get('/sitemap.xml', function () {
-    $products = Product::where('is_active', true)->get();
-    
-    $content = '<?xml version="1.0" encoding="UTF-8"?>' . "\n" . view('sitemap', [
-        'products' => $products
-    ])->render();
-
-    return response($content)->header('Content-Type', 'text/xml');
-});
+Route::get('/sitemap.xml', SitemapController::class);
 
 // --- Cart Routes ---
 Route::get('/cart', [\App\Http\Controllers\CartController::class, 'index'])->name('cart.index');
