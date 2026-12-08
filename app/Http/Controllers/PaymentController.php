@@ -2,11 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\InvoiceMail;
 use App\Models\Order;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Log;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
+use Moyasar\Facades\Payment;
 
 class PaymentController extends Controller
 {
@@ -42,8 +46,6 @@ class PaymentController extends Controller
         return view('checkout.bnpl', compact('order'));
     }
 
-
-
     public function callback(Request $request)
     {
         $paymentId = $request->query('id');
@@ -54,27 +56,29 @@ class PaymentController extends Controller
             'id' => $paymentId,
             'status' => $status,
             'message' => $message,
-            'order_id_param' => $request->query('order_id')
+            'order_id_param' => $request->query('order_id'),
         ]);
 
         if ($status !== 'paid') {
             Log::warning('Moyasar Callback: Status is not paid', ['status' => $status, 'message' => $message]);
-            return redirect()->route('cart.index')->with('error', 'فشلت عملية الدفع: ' . $message);
+
+            return redirect()->route('cart.index')->with('error', 'فشلت عملية الدفع: '.$message);
         }
 
         try {
             // Check if API Key is set
-            if (!config('moyasar.key')) {
+            if (! config('moyasar.key')) {
                 Log::error('Moyasar Callback Error: API Key is not configured in config/moyasar.php');
+
                 return redirect()->route('cart.index')->with('error', 'خطأ في إعدادات بوابة الدفع (API Key Missing).');
             }
 
             // 1. Fetch Payment
-            $payment = \Moyasar\Facades\Payment::fetch($paymentId);
+            $payment = Payment::fetch($paymentId);
             Log::info('Moyasar Payment Fetched', [
-                'payment_status' => $payment->status, 
+                'payment_status' => $payment->status,
                 'amount' => $payment->amount,
-                'description' => $payment->description
+                'description' => $payment->description,
             ]);
 
             if ($payment->status !== 'paid') {
@@ -83,14 +87,15 @@ class PaymentController extends Controller
 
             // 2. Find Order
             $orderId = $request->query('order_id');
-            if (!$orderId) {
+            if (! $orderId) {
                 // Try to find in metadata description if not in query
                 preg_match('/Order #(\d+)/', $payment->description, $matches);
                 $orderId = $matches[1] ?? null;
             }
 
-            if (!$orderId) {
+            if (! $orderId) {
                 Log::error('Moyasar Callback: Order ID not found');
+
                 return redirect()->route('cart.index')->with('error', 'رقم الطلب غير موجود.');
             }
 
@@ -101,31 +106,33 @@ class PaymentController extends Controller
             $order->update([
                 'payment_status' => 'paid',
                 'payment_id' => $paymentId,
-                'status' => 'pending' // Use allowed ENUM value
+                'status' => 'pending', // Use allowed ENUM value
             ]);
 
             // 4. Clear Cart
             try {
                 session()->forget('cart');
             } catch (\Exception $e) {
-                Log::error('Failed to clear cart: ' . $e->getMessage());
+                Log::error('Failed to clear cart: '.$e->getMessage());
             }
 
             // 5. Send Invoice Email (Wrapped to prevent failure)
             try {
                 if ($order->user && $order->user->email) {
-                    \Illuminate\Support\Facades\Mail::to($order->user)->queue(new \App\Mail\InvoiceMail($order));
+                    Mail::to($order->user)->queue(new InvoiceMail($order));
                 }
             } catch (\Exception $e) {
-                Log::error('Failed to send invoice email: ' . $e->getMessage());
+                Log::error('Failed to send invoice email: '.$e->getMessage());
             }
 
             Log::info('Payment Processed Successfully, Redirecting to Success Page');
+
             return redirect()->route('payment.success', ['order' => $order->id]);
 
         } catch (\Exception $e) {
-            Log::error('Moyasar Callback Error Trace: ' . $e->getMessage(), ['trace' => $e->getTraceAsString()]);
-            return redirect()->route('cart.index')->with('error', 'حدث خطأ أثناء تأكيد الدفع: ' . $e->getMessage());
+            Log::error('Moyasar Callback Error Trace: '.$e->getMessage(), ['trace' => $e->getTraceAsString()]);
+
+            return redirect()->route('cart.index')->with('error', 'حدث خطأ أثناء تأكيد الدفع: '.$e->getMessage());
         }
     }
 
@@ -140,12 +147,10 @@ class PaymentController extends Controller
         return view('checkout.success', compact('order'));
     }
 
-
     /**
      * Handle Moyasar Webhook
      *
-     * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\Response|\Illuminate\Http\JsonResponse
+     * @return Response|JsonResponse
      */
     public function webhook(Request $request)
     {
@@ -153,13 +158,13 @@ class PaymentController extends Controller
         $id = $request->input('id');
         $status = $request->input('status');
 
-        if (!$id || !$status) {
+        if (! $id || ! $status) {
             return response()->json(['message' => 'Invalid payload'], 400);
         }
 
         // 2. Fetch Payment from Moyasar for Security (Don't trust payload blindly)
         try {
-            $payment = \Moyasar\Facades\Payment::fetch($id);
+            $payment = Payment::fetch($id);
 
             if ($payment->status !== 'paid') {
                 return response()->json(['message' => 'Payment not paid'], 200);
@@ -170,21 +175,24 @@ class PaymentController extends Controller
             preg_match('/Order #(\d+)/', $payment->description, $matches);
             $orderId = $matches[1] ?? null;
 
-            if (!$orderId) {
-                Log::error('Moyasar Webhook: Order ID not found in description: ' . $payment->description);
+            if (! $orderId) {
+                Log::error('Moyasar Webhook: Order ID not found in description: '.$payment->description);
+
                 return response()->json(['message' => 'Order not found'], 404);
             }
 
             $order = Order::find($orderId);
 
-            if (!$order) {
-                Log::error('Moyasar Webhook: Order not found in DB: ' . $orderId);
+            if (! $order) {
+                Log::error('Moyasar Webhook: Order not found in DB: '.$orderId);
+
                 return response()->json(['message' => 'Order not found'], 404);
             }
 
             // 4. Verify Amount
             if ($payment->amount != ($order->total_amount * 100)) {
-                Log::error('Moyasar Webhook: Amount mismatch for Order #' . $order->id);
+                Log::error('Moyasar Webhook: Amount mismatch for Order #'.$order->id);
+
                 return response()->json(['message' => 'Amount mismatch'], 400);
             }
 
@@ -200,10 +208,9 @@ class PaymentController extends Controller
             return response()->json(['message' => 'Order updated'], 200);
 
         } catch (\Exception $e) {
-            Log::error('Moyasar Webhook Error: ' . $e->getMessage());
+            Log::error('Moyasar Webhook Error: '.$e->getMessage());
+
             return response()->json(['message' => 'Error processing webhook'], 500);
         }
     }
-
-
 }

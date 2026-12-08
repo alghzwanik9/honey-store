@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Category;
 use App\Models\Product;
+use App\Services\CartService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -107,7 +108,7 @@ class CartTest extends TestCase
 
         $this->post(route('cart.add', $product), ['quantity' => 3])->assertRedirect();
 
-        $cartService = app(\App\Services\CartService::class);
+        $cartService = app(CartService::class);
         $this->assertSame('categories/sidr.jpg', session('cart')[$product->id]['image_url']);
         $this->assertSame(360.0, $cartService->total());
         $this->assertFalse($cartService->isEmpty());

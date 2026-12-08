@@ -2,7 +2,11 @@
 
 namespace App\Models;
 
+use App\Services\CatalogService;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Storage;
+use Spatie\LaravelImageOptimizer\Facades\ImageOptimizer;
 
 /**
  * @property int $id
@@ -14,8 +18,8 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $image_url
  * @property float|null $weight
  * @property int|null $category_id
- * @property \Carbon\Carbon $created_at
- * @property \Carbon\Carbon $updated_at
+ * @property Carbon $created_at
+ * @property Carbon $updated_at
  */
 class Product extends Model
 {
@@ -33,13 +37,13 @@ class Product extends Model
 
     protected static function booted()
     {
-        $flush = fn () => app(\App\Services\CatalogService::class)->clearCache();
+        $flush = fn () => app(CatalogService::class)->clearCache();
 
         static::saved(function ($product) use ($flush) {
             if ($product->isDirty('image_url') && $product->image_url) {
-                $path = \Illuminate\Support\Facades\Storage::disk('public')->path($product->image_url);
+                $path = Storage::disk('public')->path($product->image_url);
                 if (file_exists($path)) {
-                    \Spatie\LaravelImageOptimizer\Facades\ImageOptimizer::optimize($path);
+                    ImageOptimizer::optimize($path);
                 }
             }
 

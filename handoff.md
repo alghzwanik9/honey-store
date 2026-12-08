@@ -1,102 +1,110 @@
 # Handoff
 
 ## 1) Goal
-Complete a store rebrand across the codebase from **مناحل وادي الجرفة** (`Wadi Al-Jarfah`) to **متجر رِواء** (`Riwaa Honey`), update the store logo image to match the new brand while preserving colors, UI layout, CSS/Tailwind styling, favicons, and the footer developer credit (`تم التطوير بواسطة KMG | AI` / `https://github.com/alghzwanik9`), verify locally, and prepare/attempt deployment to Railway.
+Harden, refactor, and test the **Riwaa Honey (متجر رِواء)** monolithic Laravel 12 e-commerce platform (`PHP 8.2.12`) on branch `refactor/whatsapp-checkout`, pivoting checkout to a clean guest-capable WhatsApp order flow (with online gateways gated behind `STORE_ONLINE_PAYMENTS_ENABLED`), unifying UI components, resolving all audit findings, and preparing for Railway production deployment.
 
 ---
 
 ## 2) Current State
-- **Rebranding & Logo:** Complete across all Blade views, legal pages, emails, PDF invoices, AI prompts, payment descriptions, config/env files, and [public/images/logo.png](public/images/logo.png). Zero remaining occurrences of old branding (`وادي الجرفة`, `aljorfah`, `wadialjarfah`, `0550360118`, `966550360118`, `honey-store.com`) in source/config/view files.
-- **Laravel Caches & Local DB:** `php artisan optimize:clear` succeeded after local XAMPP MySQL was started (`config`, `cache`, `compiled`, `events`, `routes`, `views`, `blade-icons`, `filament` cleared). The `settings` table query via `tinker` ran cleanly with `0` rows updated (the local `settings` table is currently empty `[]`).
-- **Local Servers:** Running in background for local preview:
-  - Laravel dev server: `http://127.0.0.1:8000` (`php artisan serve --host=127.0.0.1 --port=8000`)
-  - Vite dev server: `http://localhost:5173/` (`npm run dev`)
-- **Railway Deployment (Paused by User):**
+- **Architecture & Branch:** Monolithic Full-Stack Laravel 12 application (`PHP 8.2.12`) on branch `refactor/whatsapp-checkout`, refactored from `acfcd16` across Tasks 1–8. Public/customer routes live in `routes/web.php` using Blade SSR, Tailwind CSS + Alpine.js bundled via Vite (`vite v7.3.1`), and Filament v5 / Livewire at `/admin`.
+- **Verification Status (All Green):**
+  - `php artisan test`: **55 passed** (228 assertions, `0` failures).
+  - `./vendor/bin/pint --test`: **PASS** (142 files, exit code `0`).
+  - `npm run build`: **PASS** (54 modules transformed, outputs `public/build/manifest.json`, `public/build/assets/app-Cq7rp5kh.css`, `public/build/assets/app-NmDuvWbt.js`).
+  - `php artisan route:list --except-vendor`: **49** application routes verified cleanly; online payment routes (`moyasar`, `tabby`, `tamara`) are gated behind `config('store.online_payments_enabled')` (`false` by default).
+- **Security & Data Integrity:**
+  - CSRF exceptions for `admin/*` and `livewire/*` removed in `bootstrap/app.php`.
+  - Filament `/admin` self-registration (`->registration()`) removed in `app/Providers/Filament/AdminPanelProvider.php`.
+  - Orders schema normalized (`database/migrations/2026_12_09_000001_refactor_orders_for_whatsapp_and_consistency.php`): `orders.user_id` converted to nullable `unsignedBigInteger` for guest checkout, `orders.status` aligned (`pending`, `confirmed`, `processing`, `shipped`, `completed`, `cancelled`), plus `customer_name` / `whatsapp_sent_at` support.
+  - `OrderService::placeWhatsAppOrder()` enforces `DB::transaction()` with `lockForUpdate()`, authoritative DB pricing (`effective_price`), and atomic stock decrement; `checkout.success` uses signed URLs (`URL::signedRoute`).
+- **Railway Deployment (Paused by User — Billing Blocker):**
   - Railway CLI (`5.74.0`) installed globally and authenticated as `alghzwanyk7@gmail.com` (workspace `alghzwanik9's Projects`, ID `334fb56e-cf74-4424-b3ed-aa6308cffe70`).
   - Existing project **`practical-harmony`** (`014622c1-168a-460c-b189-331c19b273f5`, environment `production` `a45df733-0cea-4a65-8a65-3573a88016c7`) contains:
     - Service `honey-store` (`2d06f219-6b7d-40b3-bb17-511a5db4043a`) — domain `https://honey-store-production.up.railway.app`, 72 environment variables configured, and `honey-store-volume` (`50.69 MB` mounted at `/var/www/storage/app/public`). `APP_NAME` on this service was updated to `Riwaa Honey | متجر رِواء`.
     - Service `MySQL` (`de1e614e-f9dd-4e93-b8f7-09692081ab2c`) — `mysql-volume` (`158.6 MB` mounted at `/var/lib/mysql`), previous deployment `REMOVED`.
-  - Deployment is blocked until a paid Railway plan is selected (`Your trial has expired. Please select a plan to continue using Railway.`). User chose to defer deployment until funds are available.
+  - Deployment remains blocked until a paid Railway plan is selected (`Your trial has expired. Please select a plan to continue using Railway.`).
 
 ---
 
 ## 3) Active Files
-- **Config & Environment:**
-  - `.env` (gitignored; updated `APP_NAME` and `APP_URL`)
-  - `.env.example`
-  - `config/app.php`
-- **Backend / Services / Auth / Mail / Payments:**
-  - `app/Services/AIService.php`
-  - `app/Traits/HasZatcaQr.php`
-  - `app/Mail/InvoiceMail.php`
-  - `app/Mail/OrderInvoice.php`
-  - `app/Http/Controllers/TabbyController.php`
-  - `app/Http/Controllers/TamaraController.php`
-  - `app/Http/Middleware/AdminRedirect.php`
-  - `app/Models/User.php`
-- **Views & Components:**
-  - `resources/views/components/layout.blade.php`
-  - `resources/views/components/brand-logo.blade.php`
-  - `resources/views/components/chat-widget.blade.php`
-  - `resources/views/layouts/app.blade.php`
-  - `resources/views/layouts/guest.blade.php`
-  - `resources/views/layouts/navigation.blade.php`
-  - `resources/views/welcome.blade.php`
-  - `resources/views/dashboard.blade.php`
-  - `resources/views/checkout/success.blade.php`
-  - `resources/views/privacy-policy.blade.php`
-  - `resources/views/refund-policy.blade.php`
-  - `resources/views/terms.blade.php`
-  - `resources/views/emails/orders/invoice.blade.php`
-  - `resources/views/invoices/order.blade.php`
-- **Assets & Deployment Config (reviewed):**
-  - `public/images/logo.png`
-  - `Dockerfile`, `start.sh`, `.docker/nginx.conf`, `.dockerignore`, `public/robots.txt`
+- **Core Routing, Bootstrap & Config:**
+  - `routes/web.php`, `routes/auth.php`, `bootstrap/app.php`
+  - `config/store.php`, `.env.example`
+  - `app/Providers/AppServiceProvider.php`, `app/Providers/Filament/AdminPanelProvider.php`
+- **Controllers, Requests & Services:**
+  - `app/Http/Controllers/HomeController.php`, `app/Http/Controllers/ProductController.php`, `app/Http/Controllers/SitemapController.php`
+  - `app/Http/Controllers/CartController.php`, `app/Http/Controllers/CheckoutController.php`, `app/Http/Controllers/OrderController.php`
+  - `app/Http/Requests/AddToCartRequest.php`, `app/Http/Requests/RemoveFromCartRequest.php`, `app/Http/Requests/StoreOrderRequest.php`
+  - `app/Services/CartService.php`, `app/Services/OrderService.php`, `app/Services/WhatsAppOrderFormatter.php`
+  - `app/Services/StoreSettingsService.php`, `app/Services/CatalogService.php`
+- **Models & Migrations:**
+  - `app/Models/Order.php`, `app/Models/Product.php`, `app/Models/Category.php`, `app/Models/Setting.php`, `app/Models/User.php`
+  - `database/migrations/2026_12_09_000001_refactor_orders_for_whatsapp_and_consistency.php`, `database/factories/UserFactory.php`
+- **Filament Admin:**
+  - `app/Filament/Pages/ManageStoreSettings.php`
+  - `app/Filament/Resources/Orders/Schemas/OrderForm.php`, `app/Filament/Resources/Orders/Tables/OrdersTable.php`
+- **Frontend Views & Assets:**
+  - `resources/views/components/layout.blade.php`, `resources/views/components/product-card.blade.php`, `resources/views/components/currency-symbol.blade.php`
+  - `resources/views/home.blade.php`, `resources/views/products/show.blade.php`, `resources/views/layouts/navigation.blade.php`
+  - `resources/views/checkout/index.blade.php`, `resources/views/checkout/success.blade.php`
+  - `resources/views/orders/index.blade.php`, `resources/views/orders/show.blade.php`, `resources/views/privacy-policy.blade.php`
+  - `package.json`, `vite.config.js`
+- **Tests:**
+  - `tests/Unit/ExampleTest.php`, `tests/Feature/ExampleTest.php`
+  - `tests/Feature/AdminSecurityTest.php`, `tests/Feature/PaymentFeatureFlagTest.php`
+  - `tests/Feature/CartTest.php`, `tests/Feature/WhatsAppCheckoutTest.php`
+  - `tests/Feature/StoreSettingsAndCatalogTest.php`, `tests/Feature/FrontendViewsTest.php`
+  - `tests/Feature/ProfileTest.php`, `tests/Feature/Auth/*`
 
 ---
 
 ## 4) Changes Made
-1. **Store Identity & Titles:**
-   - Updated `.env` (`APP_NAME="Riwaa Honey | متجر رِواء"`, `APP_URL=https://riwaa.store`), `.env.example`, and `config/app.php` fallback name.
-   - Updated `resources/views/components/layout.blade.php` `<title>` so `الرئيسية` renders `الرئيسية - متجر رِواء للعسل الطبيعي`, other titled views append ` - متجر رِواء`, and default falls back to `متجر رِواء للعسل الطبيعي`.
-   - Replaced all `مناحل وادي الجرفة` / `وادي الجرفة` occurrences across headers, navbars, mobile drawer, footers, JSON-LD metadata, `<meta>` tags, `brand-logo.blade.php`, `welcome.blade.php`, `dashboard.blade.php`, `checkout/success.blade.php`, and legal pages (`privacy-policy`, `refund-policy`, `terms`).
-2. **About Us & Footer Copy:**
-   - Replaced footer bio, copyright (`متجر رِواء`), quick link (`عن متجر رِواء`), and About Modal heading & body text in `resources/views/components/layout.blade.php`.
-   - Kept developer credit `تم التطوير بواسطة KMG | AI` and `https://github.com/alghzwanik9` untouched in `layout.blade.php` and `layouts/app.blade.php`.
-3. **Contact Info & Social Links:**
-   - Replaced `aljorfah.honey@gmail.com` with `info@riwaa.store` across `layout.blade.php`, `privacy-policy.blade.php`, `invoices/order.blade.php`, `AdminRedirect.php`, and `User.php`.
-   - Replaced `966550360118` / `0550360118` with `966500000000` / `0500000000` in `layout.blade.php` and `privacy-policy.blade.php`.
-   - Replaced `https://tiktok.com/@aljorfahhoney` with `#` in `layout.blade.php`.
-   - Replaced `www.honey-store.com` with `riwaa.store` in `invoices/order.blade.php`.
-4. **AI Assistant, Invoices, Emails & Payment Gateways:**
-   - Updated AI greeting in `resources/views/components/chat-widget.blade.php` and both system prompts in `app/Services/AIService.php`.
-   - Updated ZATCA seller name in `app/Traits/HasZatcaQr.php`, email subjects in `app/Mail/InvoiceMail.php` and `app/Mail/OrderInvoice.php` (including fixing old typo `وادي الجربة`), email body in `resources/views/emails/orders/invoice.blade.php`, PDF invoice in `resources/views/invoices/order.blade.php`, and descriptions in `TabbyController.php` and `TamaraController.php`.
-   - Verified syntax with `php -l` on all modified PHP files and compiled views with `php artisan view:cache` / `php artisan view:clear`.
-5. **Logo Image (`public/images/logo.png`):**
-   - Preserved the exact `340x734` transparent PNG canvas, golden hexagonal frame, mountains, hills, clouds, and bees; removed the old `مناحل وادي الجرفة` text pixels and rendered crisp `متجر رِواء` typography in matching metallic gold gradient (`Dubai-Bold` via headless Edge SVG render, 4x supersampled with Lanczos).
-   - Verified `favicon*` and `android-chrome*` icons contain only the golden bee emblem with no text.
-6. **Railway Preparation:**
-   - Installed `@railway/cli` (`5.74.0`), authenticated CLI, and updated `APP_NAME` variable on the `honey-store` service in `practical-harmony` to `Riwaa Honey | متجر رِواء` with `--skip-deploys`.
+1. **Security Hardening (`7dbb11d`):**
+   - Removed `'admin/*'` and `'livewire/*'` CSRF exemptions from `bootstrap/app.php`.
+   - Removed `->registration()` from `AdminPanelProvider`.
+   - Gated online payment routes (`PaymentController`, `TabbyController`, `TamaraController`) behind `config('store.online_payments_enabled')` (`STORE_ONLINE_PAYMENTS_ENABLED=false` default) and added `AdminSecurityTest` + `PaymentFeatureFlagTest`.
+2. **Schema & User Model Consistency (`1439520`):**
+   - Added migration `2026_12_09_000001_refactor_orders_for_whatsapp_and_consistency.php` normalizing `orders.user_id` (`unsignedBigInteger`, nullable), `orders.status`, `customer_name`, and `whatsapp_sent_at`.
+   - Aligned `UserFactory` and `RegisteredUserController` with `User::$phone` under strict Eloquent mode.
+3. **Cached Store Settings & Catalog Services (`6b55876`):**
+   - Added `StoreSettingsService` and `CatalogService` with cache invalidation on `Setting`, `Category`, and `Product` model events, removing per-view uncached queries from `AppServiceProvider` and `layout.blade.php`.
+   - Extended `ManageStoreSettings` Filament page with WhatsApp and store contact fields.
+4. **Cart Service & Validation (`207e59d`):**
+   - Extracted `CartService`, `AddToCartRequest`, and `RemoveFromCartRequest` with cumulative stock validation, active-product checks, and sale-price support.
+5. **Guest-Capable WhatsApp Checkout (`48b5340`):**
+   - Implemented `OrderService`, `WhatsAppOrderFormatter`, and `StoreOrderRequest` with atomic stock checks (`lockForUpdate`), authoritative DB pricing, signed confirmation URLs (`checkout.success`), and updated Filament order forms/tables.
+6. **Controller Extraction & Test Recovery (`ddb6eff`):**
+   - Extracted `HomeController`, `ProductController`, and `SitemapController`.
+   - Replaced legacy `MoyasarPaymentTest` with `WhatsAppCheckoutTest` and aligned `ExampleTest`, `AuthenticationTest`, `RegistrationTest`, `ProfileTest`, `CartTest`, and `StoreSettingsAndCatalogTest`.
+7. **Unified UI & Frontend Fixes (`c28bf71`):**
+   - Extracted reusable `resources/views/components/product-card.blade.php` for home and related products.
+   - Fixed cart drawer delete form (`@method('DELETE')` + hidden `id`), removed `!text-black` override in `currency-symbol.blade.php`, removed `#` placeholder navigation links, bound store settings in footer/privacy policy, and implemented WhatsApp checkout & success views.
+   - Cleaned up `package.json` Tailwind version overlap.
+8. **Root Cleanup, Pint Formatting & Verification (Current Commit):**
+   - Removed 8 obsolete legacy root/backup files (`check_tables.php`, `create_admin_user.php`, `create_db.php`, `restore_data.php`, `read_old_data.php`, `read_old_data_v2.php`, `composer_log.txt`, `routes/web_backup.php`).
+   - Formatted PHP codebase with `./vendor/bin/pint` and verified `./vendor/bin/pint --test` exits `0` across 142 files.
 
 ---
 
-## 5) Failed Attempts
-- **Initial `php artisan optimize:clear` and `tinker` `Setting` update:** Failed initially with `SQLSTATE[HY000] [2002] No connection could be made because the target machine actively refused it` while XAMPP MySQL was stopped. Resolved once user started XAMPP (`optimize:clear` and `tinker` query both succeeded afterward).
-- **PowerShell quote/BOM issues with `tinker`:** Piping `@'...'@ | php artisan tinker` prepended a UTF-8 BOM causing `Class "\uFEFF\App\Models\Setting" not found`; resolved by running `php artisan tinker --execute=...` with escaped `\"`.
-- **Automated Chrome Browser Verification:** `browser` subagent failed to attach to Chrome (`ENOENT` on `DevToolsActivePort` because Chrome remote debugging was not enabled). User verified the site manually in Edge (`http://127.0.0.1:8000`).
-- **Provided string in Railway prompt (`z3GRH1mhx8oZRofHSSzwP-u-OBo2212I4s6e7L4XQFK`):** Tested as `RAILWAY_API_TOKEN` via `railway whoami --json` -> returned `Unauthorized`. Authenticated via browser OAuth (`railway login`) instead.
-- **Railway Redeploy / Upload:**
-  - `railway redeploy` on `MySQL` returned `No deployment found for service` (previous deployment status was `REMOVED`).
-  - GraphQL `serviceInstanceRedeploy` on `MySQL` and `railway up` on `honey-store` both failed with: `Your trial has expired. Please select a plan to continue using Railway.`
+## 5) Failed Attempts -> Resolved
+- **Audit Test Failures (5 failures in prior baseline):**
+  - `ExampleTest` (`no such table: categories`) -> Resolved with `RefreshDatabase` and controller extraction.
+  - `AuthenticationTest` & `RegistrationTest` (redirect mismatch `/dashboard` vs `/`) -> Resolved in test assertions aligned with app redirect behavior.
+  - `ProfileTest` (`MissingAttributeException` on `User::$phone` under `Model::shouldBeStrict()`) -> Resolved in `UserFactory` and `RegisteredUserController`.
+  - `MoyasarPaymentTest` (legacy simulation expectations & validation failure) -> Replaced with `PaymentFeatureFlagTest` and `WhatsAppCheckoutTest`.
+- **Code Style Drift (`./vendor/bin/pint --test` exit `1`):**
+  - Resolved by running `./vendor/bin/pint` across the codebase (`61 style issues fixed`, now `PASS` across 142 files).
+- **Railway Redeploy / Upload (Still Blocked by Billing):**
+  - `railway redeploy` on `MySQL` (`No deployment found for service`) and `railway up` on `honey-store` both failed with `Your trial has expired. Please select a plan to continue using Railway.`
 
 ---
 
 ## 6) Next Steps
-1. **Commit local rebrand changes to Git** (including `public/images/logo.png` and modified Blade/PHP/config files) when ready.
-2. **When ready to deploy on Railway:**
-   - Activate a plan (e.g., Hobby \$5/month) in Railway Billing: `https://railway.com/workspace/billing` (project `https://railway.com/project/014622c1-168a-460c-b189-331c19b273f5`).
-   - Start/redeploy the `MySQL` service (`de1e614e-f9dd-4e93-b8f7-09692081ab2c`) in `practical-harmony` (`production`) so the `158.6 MB` DB volume is online.
-   - Deploy the updated app via `railway up -p 014622c1-168a-460c-b189-331c19b273f5 -e a45df733-0cea-4a65-8a65-3573a88016c7 -s 2d06f219-6b7d-40b3-bb17-511a5db4043a --detach --json` and verify deployment reaches `SUCCESS`.
-   - Check/update any rows in production MySQL `settings` table (`REPLACE(value, 'مناحل وادي الجرفة', 'متجر رِواء')`) and clear `ai_product_context` cache on production.
-   - Update [public/robots.txt](public/robots.txt#L4) and Railway `APP_URL` if moving from `honey-store-production.up.railway.app` to `https://riwaa.store` (and configure custom domain in Railway).
-
+1. **Merge Branch:** Merge `refactor/whatsapp-checkout` into `main` when ready for release.
+2. **Deploy on Railway (once billing is active):**
+   - Activate a paid plan in Railway Billing: `https://railway.com/workspace/billing` (project `https://railway.com/project/014622c1-168a-460c-b189-331c19b273f5`).
+   - Start/redeploy the `MySQL` service (`de1e614e-f9dd-4e93-b8f7-09692081ab2c`) in `practical-harmony` (`production` `a45df733-0cea-4a65-8a65-3573a88016c7`) so the `158.6 MB` DB volume is online.
+   - Configure `STORE_WHATSAPP_NUMBER` (and verify `STORE_ONLINE_PAYMENTS_ENABLED=false`) on service `honey-store` (`2d06f219-6b7d-40b3-bb17-511a5db4043a`), then deploy via:
+     `railway up -p 014622c1-168a-460c-b189-331c19b273f5 -e a45df733-0cea-4a65-8a65-3573a88016c7 -s 2d06f219-6b7d-40b3-bb17-511a5db4043a --detach --json`
+   - Confirm `php artisan migrate --force` applies `2026_12_09_000001_refactor_orders_for_whatsapp_and_consistency` cleanly on production, clear caches (`php artisan optimize:clear`), and verify store WhatsApp/contact settings in `/admin/manage-store-settings`.
+   - Update `public/robots.txt` and Railway `APP_URL` if moving from `honey-store-production.up.railway.app` to `https://riwaa.store`.

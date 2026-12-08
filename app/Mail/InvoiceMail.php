@@ -7,9 +7,9 @@ use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
+use Illuminate\Mail\Mailables\Attachment;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
-use Illuminate\Mail\Mailables\Attachment;
 use Illuminate\Queue\SerializesModels;
 
 class InvoiceMail extends Mailable implements ShouldQueue
@@ -34,7 +34,7 @@ class InvoiceMail extends Mailable implements ShouldQueue
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'فاتورة طلبك #' . $this->order->id . ' - متجر رِواء',
+            subject: 'فاتورة طلبك #'.$this->order->id.' - متجر رِواء',
         );
     }
 
@@ -51,7 +51,7 @@ class InvoiceMail extends Mailable implements ShouldQueue
     /**
      * Get the attachments for the message.
      *
-     * @return array<int, \Illuminate\Mail\Mailables\Attachment>
+     * @return array<int, Attachment>
      */
     public function attachments(): array
     {
@@ -60,7 +60,7 @@ class InvoiceMail extends Mailable implements ShouldQueue
         $pdf = Pdf::loadView('invoices.order', $data);
 
         return [
-            Attachment::fromData(fn () => $pdf->output(), 'invoice-' . $this->order->id . '.pdf')
+            Attachment::fromData(fn () => $pdf->output(), 'invoice-'.$this->order->id.'.pdf')
                 ->withMime('application/pdf'),
         ];
     }

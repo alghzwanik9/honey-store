@@ -3,12 +3,11 @@
 namespace App\Services;
 
 use App\Models\Product;
-use Prism\Prism\Facades\Prism;
-use Prism\Prism\Enums\Provider;
-use Prism\Prism\ValueObjects\Messages\UserMessage;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
+use Prism\Prism\Enums\Provider;
 use Prism\Prism\Exceptions\PrismRateLimitedException;
+use Prism\Prism\Facades\Prism;
 
 class AIService
 {
@@ -61,17 +60,19 @@ class AIService
                 ->withSystemPrompt($systemPrompt)
                 ->withPrompt($question)
                 ->withClientOptions(['timeout' => 60]) // Groq is fast, 60s is plenty
-                ->usingTemperature(0.3) 
+                ->usingTemperature(0.3)
                 ->withMaxTokens(500) // generous token limit for 70b
                 ->generate();
 
             return $response->text;
         } catch (PrismRateLimitedException $e) {
-            Log::warning("AI Rate Limited [{$e->getCode()}]: " . $e->getMessage());
-            return "عذراً، المساعد مشغول حالياً بسبب كثرة الطلبات. يرجى المحاولة بعد قليل. ⏳";
+            Log::warning("AI Rate Limited [{$e->getCode()}]: ".$e->getMessage());
+
+            return 'عذراً، المساعد مشغول حالياً بسبب كثرة الطلبات. يرجى المحاولة بعد قليل. ⏳';
         } catch (\Exception $e) {
-            Log::error("AI Error: " . $e->getMessage());
-            return "عذراً، حدث خطأ تقني: " . $e->getMessage();
+            Log::error('AI Error: '.$e->getMessage());
+
+            return 'عذراً، حدث خطأ تقني: '.$e->getMessage();
         }
     }
 
@@ -88,7 +89,7 @@ class AIService
 3. التنسيق: الوصف يجب أن يكون فقرة قصيرة ومؤثرة (حوالي 3 إلى 4 أسطر).
 4. **مهم جداً وحاسم: المخرج النهائي يجب أن يكون باللغة العربية فقط. يُمنع منعاً باتاً كتابة أي حرف، كلمة، أو مصطلح باللغة الإنجليزية.**";
 
-        $userType = $categoryName ? "تصنيف المنتج: {$categoryName}\n" : "";
+        $userType = $categoryName ? "تصنيف المنتج: {$categoryName}\n" : '';
         $prompt = "{$userType}اسم المنتج: {$productName}\nاكتب وصفاً جذاباً واحترافياً لهذا المنتج:";
 
         try {
@@ -103,10 +104,12 @@ class AIService
 
             return $response->text;
         } catch (PrismRateLimitedException $e) {
-            Log::warning("AI Description Rate Limited [{$e->getCode()}]: " . $e->getMessage());
-            return "المساعد مشغول حالياً، يرجى المحاولة لاحقاً.";
+            Log::warning("AI Description Rate Limited [{$e->getCode()}]: ".$e->getMessage());
+
+            return 'المساعد مشغول حالياً، يرجى المحاولة لاحقاً.';
         } catch (\Exception $e) {
-            Log::error("AI Description Error: " . $e->getMessage());
+            Log::error('AI Description Error: '.$e->getMessage());
+
             return null;
         }
     }

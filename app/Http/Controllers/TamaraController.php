@@ -2,11 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\InvoiceMail;
 use App\Models\Order;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 
 class TamaraController extends Controller
 {
@@ -22,7 +25,8 @@ class TamaraController extends Controller
         try {
             return $this->processTamaraCheckout($order, true);
         } catch (\Throwable $e) {
-            Log::error('Tamara AJAX Init Error: ' . $e->getMessage());
+            Log::error('Tamara AJAX Init Error: '.$e->getMessage());
+
             return response()->json(['error' => $e->getMessage()], 500);
         }
     }
@@ -33,9 +37,10 @@ class TamaraController extends Controller
         $apiUrl = config('services.tamara.api_url');
         $merchantToken = config('services.tamara.merchant_token');
 
-        if (!$merchantToken) {
+        if (! $merchantToken) {
             Log::error('Tamara Merchant Token is missing.');
             $error = 'خدمة دفع تمارا غير متوفرة حالياً.';
+
             return $isJson ? response()->json(['error' => $error], 500) : redirect()->route('checkout.payment', $order)->with('error', $error);
         }
 
@@ -43,23 +48,23 @@ class TamaraController extends Controller
         $phone = $order->customer_phone ?? '0500000000';
         $phone = preg_replace('/[^0-9]/', '', $phone); // Remove any non-numeric
         if (str_starts_with($phone, '0')) {
-            $phone = '966' . substr($phone, 1);
-        } elseif (!str_starts_with($phone, '966')) {
-            $phone = '966' . $phone;
+            $phone = '966'.substr($phone, 1);
+        } elseif (! str_starts_with($phone, '966')) {
+            $phone = '966'.$phone;
         }
 
         // Prepare order items with precision rounding
         $items = $order->items->map(function ($item) {
             $unitPrice = round((float) $item->price, 2);
             $totalPrice = round($unitPrice * $item->quantity, 2);
-            
+
             $productName = $item->product->name ?? 'منتج غير معروف';
-            
+
             return [
                 'reference_id' => (string) $item->product_id,
                 'type' => 'physical',
-                'name' => \Illuminate\Support\Str::limit($productName, 128, ''),
-                'sku' => 'SKU-' . $item->product_id,
+                'name' => Str::limit($productName, 128, ''),
+                'sku' => 'SKU-'.$item->product_id,
                 'quantity' => (int) $item->quantity,
                 'unit_price' => [
                     'amount' => $unitPrice,
@@ -99,22 +104,22 @@ class TamaraController extends Controller
                 'amount' => 0.0,
                 'currency' => 'SAR',
             ],
-            'description' => 'طلب رقم #' . $order->id . ' من متجر رِواء',
+            'description' => 'طلب رقم #'.$order->id.' من متجر رِواء',
             'country_code' => 'SA',
             'payment_type' => 'PAY_BY_INSTALMENTS',
             'locale' => 'ar_SA',
             'items' => $items,
             'consumer' => [
-                'first_name' => \Illuminate\Support\Str::limit($firstName, 64, ''),
-                'last_name' => \Illuminate\Support\Str::limit($lastName, 64, ''),
+                'first_name' => Str::limit($firstName, 64, ''),
+                'last_name' => Str::limit($lastName, 64, ''),
                 'phone_number' => $phone,
                 'email' => $order->user->email ?? 'customer@example.com',
             ],
             'shipping_address' => [
-                'first_name' => \Illuminate\Support\Str::limit($firstName, 64, ''),
-                'last_name' => \Illuminate\Support\Str::limit($lastName, 64, ''),
-                'line1' => \Illuminate\Support\Str::limit($order->address ?? 'Riyadh', 128, ''),
-                'city' => \Illuminate\Support\Str::limit($order->city ?? 'Riyadh', 128, ''),
+                'first_name' => Str::limit($firstName, 64, ''),
+                'last_name' => Str::limit($lastName, 64, ''),
+                'line1' => Str::limit($order->address ?? 'Riyadh', 128, ''),
+                'city' => Str::limit($order->city ?? 'Riyadh', 128, ''),
                 'country_code' => 'SA',
             ],
             'merchant_url' => [
@@ -127,18 +132,18 @@ class TamaraController extends Controller
 
         try {
             $merchantToken = trim($merchantToken); // Ensure no spaces
-            
+
             Log::info('Initiating Tamara Checkout', ['order_id' => $order->id, 'url' => $apiUrl]);
-            
+
             $response = Http::withToken($merchantToken)
                 ->timeout(15)
-                ->post($apiUrl . '/checkout', $payload);
+                ->post($apiUrl.'/checkout', $payload);
 
             if ($response->successful()) {
                 $data = $response->json();
-                
+
                 $order->update([
-                    'payment_id' => $data['order_id'] ?? null
+                    'payment_id' => $data['order_id'] ?? null,
                 ]);
 
                 // Redirect client to Tamara returned URL
@@ -147,11 +152,11 @@ class TamaraController extends Controller
 
             $errorData = $response->json();
             $statusCode = $response->status();
-            
+
             Log::error('Tamara Checkout API Error: ', [
                 'status' => $statusCode,
                 'response' => $errorData,
-                'payload' => $payload
+                'payload' => $payload,
             ]);
 
             $errorMsg = "فشل الربط مع تمارا (كود: $statusCode). ";
@@ -160,12 +165,13 @@ class TamaraController extends Controller
             return $isJson ? response()->json(['error' => $errorMsg], 400) : redirect()->route('checkout.payment', $order)->with('error', $errorMsg);
 
         } catch (\Throwable $e) {
-            Log::error('Tamara Exception: ' . $e->getMessage(), [
+            Log::error('Tamara Exception: '.$e->getMessage(), [
                 'file' => $e->getFile(),
                 'line' => $e->getLine(),
-                'trace' => $e->getTraceAsString()
+                'trace' => $e->getTraceAsString(),
             ]);
-            return redirect()->route('checkout.payment', $order)->with('error', 'خطأ تقني في تمارا: ' . $e->getMessage());
+
+            return redirect()->route('checkout.payment', $order)->with('error', 'خطأ تقني في تمارا: '.$e->getMessage());
         }
     }
 
@@ -178,14 +184,14 @@ class TamaraController extends Controller
         Log::info('Tamara Success Redirect', [
             'order_id' => $order->id,
             'paymentId_from_query' => $request->query('paymentId'),
-            'paymentId_from_db' => $order->payment_id
+            'paymentId_from_db' => $order->payment_id,
         ]);
 
         if ($paymentId) {
             try {
                 $response = Http::withToken(trim($merchantToken))
                     ->timeout(10)
-                    ->get($apiUrl . '/orders/' . $paymentId);
+                    ->get($apiUrl.'/orders/'.$paymentId);
 
                 if ($response->successful()) {
                     $tamaraOrder = $response->json();
@@ -193,14 +199,14 @@ class TamaraController extends Controller
 
                     Log::info('Tamara Order Status Verified', [
                         'order_id' => $order->id,
-                        'tamara_status' => $status
+                        'tamara_status' => $status,
                     ]);
 
                     if (in_array($status, ['APPROVED', 'AUTHORIZED', 'FULLY_CAPTURED', 'CAPTURED'])) {
                         if ($order->payment_status !== 'paid') {
                             $order->update([
                                 'payment_status' => 'paid',
-                                'payment_id' => $paymentId
+                                'payment_id' => $paymentId,
                             ]);
 
                             session()->forget('cart');
@@ -208,10 +214,10 @@ class TamaraController extends Controller
                             // Send Invoice Email (Silent error)
                             try {
                                 if ($order->user && $order->user->email) {
-                                    \Illuminate\Support\Facades\Mail::to($order->user)->queue(new \App\Mail\InvoiceMail($order));
+                                    Mail::to($order->user)->queue(new InvoiceMail($order));
                                 }
                             } catch (\Exception $e) {
-                                Log::error('Invoice Email Error in Callback: ' . $e->getMessage());
+                                Log::error('Invoice Email Error in Callback: '.$e->getMessage());
                             }
                         }
 
@@ -220,28 +226,30 @@ class TamaraController extends Controller
                 } else {
                     Log::error('Tamara Verification Failed', [
                         'status' => $response->status(),
-                        'body' => $response->body()
+                        'body' => $response->body(),
                     ]);
                 }
             } catch (\Exception $e) {
-                Log::error('Tamara Success Exception: ' . $e->getMessage());
+                Log::error('Tamara Success Exception: '.$e->getMessage());
             }
         }
 
         // Final fallback: if we reach here and order is still pending, but reached success page
         return redirect()->route('payment.success', ['order' => $order->id])
-                         ->with('message', 'تم استلام طلبك، وجاري تأكيد حالة الدفع من النظام.');
+            ->with('message', 'تم استلام طلبك، وجاري تأكيد حالة الدفع من النظام.');
     }
 
     public function failure(Request $request, Order $order)
     {
         Log::warning('Tamara Payment Failed', ['order_id' => $order->id, 'request' => $request->all()]);
+
         return redirect()->route('checkout.payment', $order)->with('error', 'فشلت عملية الدفع عبر تمارا. يرجى المحاولة مرة أخرى أو اختيار طريقة دفع أخرى.');
     }
 
     public function cancel(Request $request, Order $order)
     {
         Log::info('Tamara Payment Canceled by User', ['order_id' => $order->id]);
+
         return redirect()->route('checkout.payment', $order)->with('error', 'تم إلغاء عملية الدفع. يمكنك إعادة المحاولة حينما تكون مستعداً.');
     }
 
@@ -250,7 +258,7 @@ class TamaraController extends Controller
         // Tamara sends a webhook notification here when status changes
         $payload = $request->all();
         Log::info('Tamara Webhook Received: ', $payload);
-        
+
         $orderId = $payload['order_reference_id'] ?? null;
         $status = strtoupper($payload['order_status'] ?? '');
 

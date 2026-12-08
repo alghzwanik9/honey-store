@@ -65,7 +65,7 @@ class StoreSettingsService
         }
 
         if (str_starts_with($digits, '0')) {
-            return '966' . substr($digits, 1);
+            return '966'.substr($digits, 1);
         }
 
         return $digits;

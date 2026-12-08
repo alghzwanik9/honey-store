@@ -2,16 +2,19 @@
 
 namespace App\Filament\Resources\Products\Schemas;
 
+use App\Models\Category;
+use App\Services\AIService;
+use Filament\Actions\Action;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Toggle;
-use Filament\Schemas\Schema;
-use Filament\Actions\Action;
 // use Filament\Forms\Set; // Removed to fix IDE error
 // use Filament\Forms\Get; // Removed to fix IDE error
 
+use Filament\Forms\Components\Toggle;
+use Filament\Notifications\Notification;
+use Filament\Schemas\Schema;
 use Illuminate\Support\Str;
 
 class ProductForm
@@ -50,42 +53,43 @@ class ProductForm
                             ->action(function ($set, $get) {
                                 $name = $get('name');
                                 $categoryId = $get('category_id');
-                                
-                                if (!$name) {
-                                    \Filament\Notifications\Notification::make()
+
+                                if (! $name) {
+                                    Notification::make()
                                         ->title('الرجاء إدخال اسم المنتج أولاً')
                                         ->warning()
                                         ->send();
+
                                     return;
                                 }
 
-                                $categoryName = \App\Models\Category::find($categoryId)?->name;
-                                
+                                $categoryName = Category::find($categoryId)?->name;
+
                                 // Show loading notification
-                                \Filament\Notifications\Notification::make()
+                                Notification::make()
                                     ->title('جاري كتابة الوصف...')
                                     ->info()
                                     ->send();
 
                                 try {
-                                    $service = app(\App\Services\AIService::class);
+                                    $service = app(AIService::class);
                                     $description = $service->generateProductDescription($name, $categoryName);
-                                    
+
                                     if ($description) {
                                         $set('description', $description);
-                                        \Filament\Notifications\Notification::make()
+                                        Notification::make()
                                             ->title('تم توليد الوصف بنجاح! 🍯')
                                             ->success()
                                             ->send();
                                     } else {
-                                         \Filament\Notifications\Notification::make()
+                                        Notification::make()
                                             ->title('حدث خطأ أثناء التوليد')
                                             ->danger()
                                             ->send();
                                     }
                                 } catch (\Exception $e) {
-                                    \Filament\Notifications\Notification::make()
-                                        ->title('حدث خطأ: ' . $e->getMessage())
+                                    Notification::make()
+                                        ->title('حدث خطأ: '.$e->getMessage())
                                         ->danger()
                                         ->send();
                                 }

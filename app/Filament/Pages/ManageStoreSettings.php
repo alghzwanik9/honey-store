@@ -2,27 +2,33 @@
 
 namespace App\Filament\Pages;
 
-use Filament\Pages\Page;
-use Filament\Schemas\Contracts\HasSchemas;
-use Filament\Schemas\Concerns\InteractsWithSchemas;
-use Filament\Schemas\Schema;
-use Filament\Schemas\Components\Section;
-use Filament\Forms\Components\Toggle;
-use Filament\Forms\Components\TextInput;
-use Filament\Actions\Action;
 use App\Models\Setting;
 use App\Services\StoreSettingsService;
+use Filament\Actions\Action;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
+use Filament\Pages\Page;
+use Filament\Schemas\Components\Actions;
+use Filament\Schemas\Components\EmbeddedSchema;
+use Filament\Schemas\Components\Form;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Concerns\InteractsWithSchemas;
+use Filament\Schemas\Contracts\HasSchemas;
+use Filament\Schemas\Schema;
 
 class ManageStoreSettings extends Page implements HasSchemas
 {
     use InteractsWithSchemas;
 
     protected static \BackedEnum|string|null $navigationIcon = 'heroicon-o-cog-6-tooth';
+
     protected static ?string $navigationLabel = 'إعدادات المتجر';
+
     protected static ?string $title = 'إعدادات المنصة المتقدمة';
+
     protected static ?int $navigationSort = 10;
-    
+
     // We intentionally removed the custom $view so it falls back to native Filament page view
 
     public ?array $data = [];
@@ -46,14 +52,14 @@ class ManageStoreSettings extends Page implements HasSchemas
     public function content(Schema $schema): Schema
     {
         return $schema->components([
-            \Filament\Schemas\Components\Form::make([
-                \Filament\Schemas\Components\EmbeddedSchema::make('form'),
+            Form::make([
+                EmbeddedSchema::make('form'),
             ])
-            ->id('form')
-            ->livewireSubmitHandler('save')
-            ->footer([
-                \Filament\Schemas\Components\Actions::make($this->getFormActions()),
-            ]),
+                ->id('form')
+                ->livewireSubmitHandler('save')
+                ->footer([
+                    Actions::make($this->getFormActions()),
+                ]),
         ]);
     }
 

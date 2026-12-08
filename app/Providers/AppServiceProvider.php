@@ -2,6 +2,11 @@
 
 namespace App\Providers;
 
+use App\Services\CatalogService;
+use App\Services\StoreSettingsService;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -20,15 +25,15 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         if (app()->environment('production')) {
-            \Illuminate\Support\Facades\URL::forceScheme('https');
+            URL::forceScheme('https');
             $this->app['request']->server->set('HTTPS', 'on');
         }
 
-        \Illuminate\Database\Eloquent\Model::shouldBeStrict(!app()->isProduction());
+        Model::shouldBeStrict(! app()->isProduction());
 
-        \Illuminate\Support\Facades\View::composer(['components.layout', 'layouts.navigation', 'privacy-policy'], function ($view) {
-            $view->with('honeyCategories', app(\App\Services\CatalogService::class)->getNavigationCategories());
-            $view->with('storeSettings', app(\App\Services\StoreSettingsService::class));
+        View::composer(['components.layout', 'layouts.navigation', 'privacy-policy'], function ($view) {
+            $view->with('honeyCategories', app(CatalogService::class)->getNavigationCategories());
+            $view->with('storeSettings', app(StoreSettingsService::class));
         });
     }
 }

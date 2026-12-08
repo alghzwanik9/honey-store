@@ -9,6 +9,7 @@ use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Support\HtmlString;
 
 class ProductsTable
 {
@@ -31,13 +32,13 @@ class ProductsTable
 
                 TextColumn::make('price')
                     ->formatStateUsing(function ($record) {
-                        return $record->sale_price 
-                            ? new \Illuminate\Support\HtmlString("<span style='text-decoration: line-through; color: #999;font-size: 0.8em; margin-left:5px;'>{$record->price}</span><span style='color: rgb(22 101 52); font-weight: bold;'>{$record->sale_price} ر.س</span>")
+                        return $record->sale_price
+                            ? new HtmlString("<span style='text-decoration: line-through; color: #999;font-size: 0.8em; margin-left:5px;'>{$record->price}</span><span style='color: rgb(22 101 52); font-weight: bold;'>{$record->sale_price} ر.س</span>")
                             : "{$record->price} ر.س";
                     })
                     ->html()
                     ->sortable()
-                    ->label('السعر'), 
+                    ->label('السعر'),
 
                 TextColumn::make('stock')
                     ->numeric()

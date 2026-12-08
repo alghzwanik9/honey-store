@@ -2,8 +2,9 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
 use App\Services\AIService;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 
 class ChatController extends Controller
 {
@@ -29,10 +30,11 @@ class ChatController extends Controller
             $response = $this->aiService->askAssistant($request->input('message'));
 
             return response()->json([
-                'reply' => $response
+                'reply' => $response,
             ]);
         } catch (\Exception $e) {
-            \Illuminate\Support\Facades\Log::error('AI Chat Error: ' . $e->getMessage());
+            Log::error('AI Chat Error: '.$e->getMessage());
+
             return response()->json(['reply' => 'عذراً، حدث خطأ داخلي. حاول مرة أخرى لاحقاً.'], 500);
         }
     }

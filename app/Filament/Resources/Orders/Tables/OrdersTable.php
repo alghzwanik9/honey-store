@@ -8,7 +8,6 @@ use Filament\Actions\EditAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
-use App\Models\Order;
 
 class OrdersTable
 {
@@ -32,7 +31,7 @@ class OrdersTable
                 TextColumn::make('status')
                     ->label('حالة الطلب')
                     ->badge()
-                    ->color(fn(?string $state): string => match ($state) {
+                    ->color(fn (?string $state): string => match ($state) {
                         'completed' => 'success',
                         'shipped' => 'primary',
                         'confirmed', 'processing' => 'info',
@@ -40,7 +39,7 @@ class OrdersTable
                         'cancelled' => 'danger',
                         default => 'gray',
                     })
-                    ->formatStateUsing(fn(?string $state): string => match ($state) {
+                    ->formatStateUsing(fn (?string $state): string => match ($state) {
                         'pending' => 'قيد الانتظار',
                         'confirmed' => 'تم التأكيد',
                         'processing' => 'جاري التجهيز',
@@ -53,13 +52,13 @@ class OrdersTable
                 TextColumn::make('payment_method')
                     ->label('طريقة الدفع')
                     ->badge()
-                    ->color(fn(?string $state): string => match ($state) {
+                    ->color(fn (?string $state): string => match ($state) {
                         'whatsapp' => 'success',
                         'cod' => 'warning',
                         'card', 'tamara', 'tabby' => 'info',
                         default => 'gray',
                     })
-                    ->formatStateUsing(fn(?string $state): string => match ($state) {
+                    ->formatStateUsing(fn (?string $state): string => match ($state) {
                         'whatsapp' => 'طلب عبر واتساب',
                         'cod' => 'الدفع عند الاستلام',
                         'card' => 'بطاقة مدى / ائتمان',
@@ -71,13 +70,13 @@ class OrdersTable
                 TextColumn::make('payment_status')
                     ->label('حالة الدفع')
                     ->badge()
-                    ->color(fn(?string $state): string => match ($state) {
+                    ->color(fn (?string $state): string => match ($state) {
                         'paid' => 'success',
                         'pending' => 'warning',
                         'failed' => 'danger',
                         default => 'gray',
                     })
-                    ->formatStateUsing(fn(?string $state): string => match ($state) {
+                    ->formatStateUsing(fn (?string $state): string => match ($state) {
                         'paid' => 'مدفوع',
                         'pending' => 'غير مدفوع',
                         'failed' => 'فشل الدفع',

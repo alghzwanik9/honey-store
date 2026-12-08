@@ -22,8 +22,8 @@ class PaymentFeatureFlagTest extends TestCase
         ]);
 
         $this->assertFalse(config('store.online_payments_enabled'));
-        $this->get('/tabby/' . $order->id . '/success')->assertNotFound();
-        $this->get('/tamara/' . $order->id . '/success')->assertNotFound();
+        $this->get('/tabby/'.$order->id.'/success')->assertNotFound();
+        $this->get('/tamara/'.$order->id.'/success')->assertNotFound();
         $this->get('/checkout/callback?id=123&status=paid')->assertNotFound();
         $this->post('/checkout/webhook', ['id' => '123', 'status' => 'paid'])->assertNotFound();
     }

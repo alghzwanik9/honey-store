@@ -15,7 +15,7 @@ class WhatsAppOrderFormatter
         $order->loadMissing('items.product');
 
         $lines = [
-            "السلام عليكم، أرغب في تأكيد طلبي من متجر رِواء 🍯",
+            'السلام عليكم، أرغب في تأكيد طلبي من متجر رِواء 🍯',
             "رقم الطلب: #{$order->id}",
             "الاسم: {$order->customer_name}",
             "الجوال: {$order->customer_phone}",

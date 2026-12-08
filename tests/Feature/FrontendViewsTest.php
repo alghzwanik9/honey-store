@@ -52,7 +52,7 @@ class FrontendViewsTest extends TestCase
 
         $this->assertStringNotContainsString($wrongAction, $html);
         $this->assertMatchesRegularExpression(
-            '/<form\s+action="' . preg_quote($expectedAction, '/') . '"\s+method="POST">.*?name="_method"\s+value="DELETE".*?name="id"\s+value="' . $product->id . '"/s',
+            '/<form\s+action="'.preg_quote($expectedAction, '/').'"\s+method="POST">.*?name="_method"\s+value="DELETE".*?name="id"\s+value="'.$product->id.'"/s',
             $html
         );
     }
