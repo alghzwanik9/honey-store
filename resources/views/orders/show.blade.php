@@ -18,10 +18,14 @@
                             <svg class="w-5 h-5 text-brand-gold group-hover:text-brand-navy transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
                             <span>تحميل الفاتورة</span>
                         </a>
-                    @else
+                    @elseif(config('store.online_payments_enabled'))
                         <a href="{{ route('checkout.payment', $order) }}" class="inline-flex items-center gap-2 bg-brand-navy text-brand-gold px-6 py-2.5 rounded-xl hover:bg-brand-gold hover:text-brand-navy transition shadow-xl font-black group">
                             <span>إتمام الدفع</span>
                             <svg class="w-5 h-5 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
+                        </a>
+                    @else
+                        <a href="{{ $whatsappUrl ?? app(\App\Services\WhatsAppOrderFormatter::class)->buildWhatsAppUrl($order) }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 bg-emerald-600 text-white px-6 py-2.5 rounded-xl hover:bg-emerald-500 transition shadow-xl font-black group">
+                            <span>متابعة الطلب عبر واتساب</span>
                         </a>
                     @endif
                 </div>
@@ -30,7 +34,10 @@
             <!-- Progress Bar -->
             <div class="bg-brand-cream-light rounded-[2rem] shadow-2xl border border-brand-gold/10 p-10 mb-10 overflow-hidden relative">
                 <div class="absolute top-0 right-0 w-full h-1 bg-brand-gold"></div>
-                <h3 class="text-xl font-black text-brand-navy mb-10 border-b border-brand-gold/5 pb-4">حالة الطلب</h3>
+                <h3 class="text-xl font-black text-brand-navy mb-10 border-b border-brand-gold/5 pb-4 flex items-center justify-between">
+                    <span>حالة الطلب</span>
+                    <span class="text-sm font-bold px-3 py-1 rounded-full bg-brand-navy/5 text-brand-navy border border-brand-navy/10">{{ $order->status_label }}</span>
+                </h3>
                 
                 <div class="relative px-4">
                     <div class="absolute top-1/2 left-0 w-full h-1.5 bg-brand-beige -translate-y-1/2 rounded-full z-0"></div>
@@ -133,7 +140,8 @@
                         </div>
                         
                         <div class="bg-gray-50 p-4 rounded-lg text-xs text-gray-500 space-y-2">
-                            <p><span class="font-bold">طريقة الدفع:</span> {{ $order->payment_method ?? 'بطاقة ائتمان' }}</p>
+                            <p><span class="font-bold">طريقة الدفع:</span> {{ $order->payment_method_label }}</p>
+                            <p><span class="font-bold">حالة الطلب:</span> {{ $order->status_label }}</p>
                             <p><span class="font-bold">العنوان:</span> {{ $order->address ?? 'غير محدد' }} - {{ $order->city }}</p>
                             <p><span class="font-bold">الجوال:</span> {{ $order->customer_phone }}</p>
                         </div>

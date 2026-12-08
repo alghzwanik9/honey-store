@@ -20,6 +20,9 @@
                         </div>
                     @endif
                     @if($orders->count() > 0)
+                        @php
+                            $whatsAppFormatter = app(\App\Services\WhatsAppOrderFormatter::class);
+                        @endphp
                         <div class="overflow-x-auto rounded-2xl border border-brand-gold/10 shadow-sm">
                             <table class="w-full text-sm text-right text-gray-600 whitespace-nowrap min-w-max">
                                 <thead class="text-xs text-brand-gold uppercase bg-brand-navy">
@@ -27,6 +30,7 @@
                                         <th scope="col" class="px-6 py-3 rounded-r-lg">رقم الطلب</th>
                                         <th scope="col" class="px-6 py-3">التاريخ</th>
                                         <th scope="col" class="px-6 py-3">الإجمالي</th>
+                                        <th scope="col" class="px-6 py-3">طريقة الدفع</th>
                                         <th scope="col" class="px-6 py-3">حالة الدفع</th>
                                         <th scope="col" class="px-6 py-3">حالة الطلب</th>
                                         <th scope="col" class="px-6 py-3 rounded-l-lg">إجراءات</th>
@@ -47,6 +51,9 @@
                                                     <x-currency-symbol class="text-brand-gold/70" />
                                                 </div>
                                             </td>
+                                            <td class="px-6 py-4 font-semibold text-brand-navy">
+                                                {{ $order->payment_method_label }}
+                                            </td>
                                             <td class="px-6 py-4">
                                                 @if($order->payment_status == 'paid')
                                                     <span class="bg-green-100 text-green-800 text-xs font-medium mr-2 px-2.5 py-0.5 rounded border border-green-400">مدفوع</span>
@@ -54,23 +61,29 @@
                                                     <span class="bg-yellow-100 text-yellow-800 text-xs font-medium mr-2 px-2.5 py-0.5 rounded border border-yellow-300">غير مدفوع</span>
                                                 @endif
                                             </td>
-                                             <td class="px-6 py-5">
+                                            <td class="px-6 py-5">
                                                 <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-brand-navy/5 text-brand-navy border border-brand-navy/10">
-                                                    {{ $order->status == 'pending' ? 'جاري التحضير' : ($order->status == 'shipped' ? 'تم الشحن' : $order->status) }}
+                                                    {{ $order->status_label }}
                                                 </span>
                                             </td>
                                             <td class="px-6 py-4 flex gap-3 text-center">
-                                                @if($order->payment_status != 'paid')
-                                                    @if(in_array($order->payment_method, ['tamara', 'tabby']))
-                                                        <a href="{{ route('checkout.bnpl', $order) }}" class="font-medium text-blue-600 hover:underline">إتمام الدفع ({{ $order->payment_method == 'tamara' ? 'تمارا' : 'تابي' }})</a>
+                                                <div class="flex flex-col gap-2">
+                                                    <a href="{{ route('orders.show', $order) }}" class="font-medium text-brand-navy hover:text-brand-gold hover:underline">عرض التفاصيل</a>
+
+                                                    @if($order->payment_status != 'paid')
+                                                        @if(config('store.online_payments_enabled'))
+                                                            @if(in_array($order->payment_method, ['tamara', 'tabby']))
+                                                                <a href="{{ route('checkout.bnpl', $order) }}" class="font-medium text-blue-600 hover:underline">إتمام الدفع ({{ $order->payment_method == 'tamara' ? 'تمارا' : 'تابي' }})</a>
+                                                            @else
+                                                                <a href="{{ route('checkout.payment', $order) }}" class="font-medium text-blue-600 hover:underline">إتمام الدفع</a>
+                                                            @endif
+                                                        @else
+                                                            <a href="{{ $whatsAppFormatter->buildWhatsAppUrl($order) }}" target="_blank" rel="noopener noreferrer" class="font-bold text-emerald-700 hover:text-emerald-800 hover:underline">
+                                                                متابعة الطلب عبر واتساب
+                                                            </a>
+                                                        @endif
                                                     @else
-                                                        <a href="{{ route('checkout.payment', $order) }}" class="font-medium text-blue-600 hover:underline">إتمام الدفع</a>
-                                                    @endif
-                                                @else
-                                                    <div class="flex flex-col gap-2">
-                                                        <a href="{{ route('orders.show', $order) }}" class="font-medium text-green-600 hover:underline">عرض التفاصيل</a>
-                                                        
-                                                        <div class="flex gap-2 text-xs">
+                                                        <div class="flex gap-2 text-xs justify-center">
                                                             <a href="{{ route('orders.invoice', $order) }}" class="flex items-center gap-1 text-brand-gold hover:text-brand-navy border border-brand-gold/30 hover:bg-brand-gold px-2 py-1 rounded transition-all" title="تحميل الفاتورة">
                                                                 <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
                                                                 تحميل
@@ -84,8 +97,8 @@
                                                                 </button>
                                                             </form>
                                                         </div>
-                                                    </div>
-                                                @endif
+                                                    @endif
+                                                </div>
                                             </td>
                                         </tr>
                                     @endforeach

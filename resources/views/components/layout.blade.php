@@ -32,12 +32,12 @@
 <body class="antialiased bg-brand-cream text-gray-800 font-cairo" x-data="{ cartOpen: false, mobileMenuOpen: false, aboutModalOpen: false }">
 
     @php
-        // Fetch Settings (cacheable or fast query)
-        $announcementActive = \App\Models\Setting::where('key', 'announcement_active')->value('value');
-        $announcementText = \App\Models\Setting::where('key', 'announcement_text')->value('value');
+        $settings = $storeSettings ?? app(\App\Services\StoreSettingsService::class);
+        $announcementActive = $settings->announcementActive();
+        $announcementText = $settings->announcementText();
     @endphp
 
-    @if ($announcementActive == '1' && !empty($announcementText))
+    @if ($announcementActive && !empty($announcementText))
         <div
             class="bg-brand-gold text-brand-navy px-4 py-3 text-center text-sm md:text-base font-black shadow-md z-[110] relative flex items-center justify-center gap-2">
             <svg class="w-5 h-5 md:w-6 md:h-6 animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -340,7 +340,7 @@
                             <a href="{{ route('orders.index') }}"
                                 class="block px-4 py-3 rounded-xl bg-brand-navy-light text-center text-sm text-gray-200 hover:bg-brand-gold hover:text-brand-navy font-bold transition">طلباتي</a>
                         </div>
-                        @if (Auth::user()->is_admin)
+                        @if ((bool) (Auth::user()->getAttributes()['is_admin'] ?? false))
                             <a href="{{ url('/admin') }}"
                                 class="block px-4 py-3.5 mb-3 rounded-xl text-center text-brand-navy bg-brand-gold hover:bg-brand-gold-light font-black transition">لوحة
                                 الإدارة</a>
@@ -369,6 +369,44 @@
         </div>
     </div>
 
+    @if (session('success') || session('error') || $errors->any())
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-3" dir="rtl">
+            @if (session('success'))
+                <div class="bg-emerald-50 border border-emerald-200 text-emerald-800 px-5 py-4 rounded-2xl shadow-sm flex items-center gap-3 font-bold text-sm"
+                    role="alert">
+                    <svg class="w-5 h-5 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                    <span>{{ session('success') }}</span>
+                </div>
+            @endif
+
+            @if (session('error'))
+                <div class="bg-red-50 border border-red-200 text-red-800 px-5 py-4 rounded-2xl shadow-sm flex items-center gap-3 font-bold text-sm"
+                    role="alert">
+                    <svg class="w-5 h-5 text-red-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                    <span>{{ session('error') }}</span>
+                </div>
+            @endif
+
+            @if ($errors->any())
+                <div class="bg-red-50 border border-red-200 text-red-800 px-5 py-4 rounded-2xl shadow-sm text-sm"
+                    role="alert">
+                    <p class="font-bold mb-1">يرجى مراجعة الأخطاء التالية:</p>
+                    <ul class="list-disc list-inside space-y-1">
+                        @foreach ($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+        </div>
+    @endif
+
     <main class="min-h-screen">
         {{ $slot }}
     </main>
@@ -384,7 +422,8 @@
                         للعسل البلدي الطبيعي. جودة مضمونة 100%، ننتقيها بعناية من أجود المناحل لنجعلها بين يديك.</p>
                     {{-- Social Icons --}}
                     <div class="flex gap-4 mt-5 justify-center md:justify-start">
-                        <a href="https://wa.me/966500000000" target="_blank"
+                        <a href="https://wa.me/{{ $settings->whatsappNumber() }}" target="_blank"
+                            rel="noopener noreferrer"
                             class="w-9 h-9 rounded-full bg-brand-navy-light hover:bg-green-600 flex items-center justify-center transition-colors duration-300 border border-brand-gold/10"
                             title="واتساب">
                             <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24">
@@ -392,14 +431,16 @@
                                     d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" />
                             </svg>
                         </a>
-                        <a href="#" target="_blank"
-                            class="w-9 h-9 rounded-full bg-brand-navy-light hover:bg-black flex items-center justify-center transition-colors duration-300 border border-brand-gold/10"
-                            title="تيك توك">
-                            <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24">
-                                <path
-                                    d="M19.59 6.69a4.83 4.83 0 01-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 01-2.88 2.5 2.89 2.89 0 01-2.89-2.89 2.89 2.89 0 012.89-2.89c.28 0 .54.04.79.1V9.01a6.27 6.27 0 00-.79-.05 6.34 6.34 0 00-6.34 6.34 6.34 6.34 0 006.34 6.34 6.34 6.34 0 006.33-6.34V8.67a8.18 8.18 0 004.78 1.52V6.74a4.85 4.85 0 01-1.01-.05z" />
-                            </svg>
-                        </a>
+                        @if ($settings->tiktokUrl())
+                            <a href="{{ $settings->tiktokUrl() }}" target="_blank" rel="noopener noreferrer"
+                                class="w-9 h-9 rounded-full bg-brand-navy-light hover:bg-black flex items-center justify-center transition-colors duration-300 border border-brand-gold/10"
+                                title="تيك توك">
+                                <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24">
+                                    <path
+                                        d="M19.59 6.69a4.83 4.83 0 01-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 01-2.88 2.5 2.89 2.89 0 01-2.89-2.89 2.89 2.89 0 012.89-2.89c.28 0 .54.04.79.1V9.01a6.27 6.27 0 00-.79-.05 6.34 6.34 0 00-6.34 6.34 6.34 6.34 0 006.34 6.34 6.34 6.34 0 006.33-6.34V8.67a8.18 8.18 0 004.78 1.52V6.74a4.85 4.85 0 01-1.01-.05z" />
+                                </svg>
+                            </a>
+                        @endif
                     </div>
                 </div>
                 <div>
@@ -429,12 +470,12 @@
                             <span class="text-brand-gold">📍</span> المملكة العربية السعودية
                         </li>
                         <li class="flex items-center gap-3 justify-center md:justify-start">
-                            <span class="text-brand-gold">✉️</span> <a href="mailto:info@riwaa.store"
-                                class="hover:text-brand-gold transition">info@riwaa.store</a>
+                            <span class="text-brand-gold">✉️</span> <a href="mailto:{{ $settings->email() }}"
+                                class="hover:text-brand-gold transition">{{ $settings->email() }}</a>
                         </li>
                         <li class="flex items-center gap-3 justify-center md:justify-start">
-                            <span class="text-brand-gold">📞</span> <a href="tel:+966500000000"
-                                class="hover:text-brand-gold transition font-bold tracking-wider">0500000000</a>
+                            <span class="text-brand-gold">📞</span> <a href="tel:{{ $settings->phone() }}"
+                                class="hover:text-brand-gold transition font-bold tracking-wider">{{ $settings->phone() }}</a>
                         </li>
                     </ul>
                 </div>
@@ -548,8 +589,10 @@
                                     <p class="text-xs text-brand-gold font-bold mb-2">{{ $details['quantity'] }} ×
                                         {{ number_format($details['price']) }} ر.س</p>
                                     <div class="flex items-center gap-2 text-xs">
-                                        <form action="{{ route('cart.remove', $id) }}" method="POST">
+                                        <form action="{{ route('cart.remove') }}" method="POST">
                                             @csrf
+                                            @method('DELETE')
+                                            <input type="hidden" name="id" value="{{ $id }}">
                                             <button type="submit"
                                                 class="text-red-400 hover:text-red-600 transition-colors">إزالة</button>
                                         </form>

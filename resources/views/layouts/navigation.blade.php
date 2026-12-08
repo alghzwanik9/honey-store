@@ -78,26 +78,23 @@
                 {{ __('لوحة التحكم') }}
             </x-responsive-nav-link>
             
-            <!-- New Menu Items -->
-            <x-responsive-nav-link href="#">
+            <x-responsive-nav-link href="/?category=offers" :active="request()->query('category') === 'offers'">
                 {{ __('العروض') }}
             </x-responsive-nav-link>
-             <x-responsive-nav-link href="#">
+            <x-responsive-nav-link href="/?category=beeswax" :active="request()->query('category') === 'beeswax'">
                 {{ __('شمع العسل') }}
             </x-responsive-nav-link>
-            
-            <div class="border-t border-gray-100 mt-2 pt-2">
-                <div class="px-4 text-xs font-semibold text-gray-400">{{ __('أنواع العسل') }}</div>
-                <x-responsive-nav-link href="#">
-                    {{ __('عسل سدر') }}
-                </x-responsive-nav-link>
-                <x-responsive-nav-link href="#">
-                    {{ __('عسل سمر') }}
-                </x-responsive-nav-link>
-                 <x-responsive-nav-link href="#">
-                    {{ __('عسل طلح') }}
-                </x-responsive-nav-link>
-            </div>
+
+            @if (($honeyCategories ?? collect())->isNotEmpty())
+                <div class="border-t border-gray-100 mt-2 pt-2">
+                    <div class="px-4 text-xs font-semibold text-gray-400">{{ __('أنواع العسل') }}</div>
+                    @foreach ($honeyCategories as $category)
+                        <x-responsive-nav-link href="/?category={{ $category->slug }}" :active="request()->query('category') === $category->slug">
+                            {{ $category->name }}
+                        </x-responsive-nav-link>
+                    @endforeach
+                </div>
+            @endif
         </div>
 
         <!-- Responsive Settings Options -->

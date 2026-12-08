@@ -132,7 +132,7 @@
                             <h3 class="text-lg font-bold text-brand-navy m-0 leading-relaxed">عن هذا المنتج</h3>
                             <div class="flex-grow h-px bg-brand-gold/20"></div>
                         </div>
-                        {!! $product->description !!}
+                        {!! strip_tags($product->description ?? '', '<p><br><strong><em><ul><ol><li><h3><h4>') !!}
                     </div>
 
                     {{-- Features Grid --}}
@@ -205,15 +205,17 @@
             </div>
         </div>
 
-        {{-- Related Products Section (Placeholder) --}}
+        {{-- Related Products Section --}}
         @if (isset($relatedProducts) && $relatedProducts->count() > 0)
             <div class="mt-20">
                 <div class="flex items-center justify-between mb-10">
                     <h2 class="text-2xl font-bold text-brand-navy leading-relaxed">منتجات قد تعجبك</h2>
                     <a href="/" class="text-brand-gold font-medium hover:underline">عرض الكل</a>
                 </div>
-                <div class="grid grid-cols-2 md:grid-cols-4 gap-6">
-                    {{-- Related products items would go here --}}
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-5 md:gap-6">
+                    @foreach ($relatedProducts as $index => $relatedProduct)
+                        <x-product-card :product="$relatedProduct" :index="$index" />
+                    @endforeach
                 </div>
             </div>
         @endif
