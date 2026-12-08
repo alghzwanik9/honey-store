@@ -57,8 +57,9 @@ class StoreSettingsService
 
     public function whatsappNumber(): string
     {
-        $raw = $this->all()['store_whatsapp'] ?? config('store.whatsapp_number', '966500000000');
-        $digits = preg_replace('/[^0-9]/', '', (string) $raw);
+        $val = trim((string) ($this->all()['store_whatsapp'] ?? ''));
+        $raw = $val !== '' ? $val : (string) config('store.whatsapp_number', '966500000000');
+        $digits = preg_replace('/[^0-9]/', '', $raw);
 
         if ($digits === '') {
             return '966500000000';
@@ -87,7 +88,11 @@ class StoreSettingsService
 
     public function tiktokUrl(): ?string
     {
-        $val = trim((string) ($this->all()['store_tiktok_url'] ?? config('store.tiktok_url', '')));
+        $val = trim((string) ($this->all()['store_tiktok_url'] ?? ''));
+
+        if ($val === '') {
+            $val = trim((string) config('store.tiktok_url', ''));
+        }
 
         return $val !== '' ? $val : null;
     }

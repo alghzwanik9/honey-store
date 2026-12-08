@@ -8,6 +8,7 @@ use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\Setting;
 use App\Models\User;
+use ArPHP\I18N\Arabic;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\URL;
 use Tests\TestCase;
@@ -327,5 +328,83 @@ class FrontendViewsTest extends TestCase
             ->assertSee('/?category=beeswax', false)
             ->assertSee('/?category=sidr', false)
             ->assertDontSee('href="#"', false);
+    }
+
+    public function test_checkout_does_not_render_unwired_payment_radios_even_if_online_payments_enabled(): void
+    {
+        config(['store.online_payments_enabled' => true]);
+
+        $category = Category::create(['name' => 'سدر', 'slug' => 'sidr']);
+        $product = Product::create([
+            'name' => 'عسل سدر',
+            'slug' => 'sidr-no-radios',
+            'price' => 200,
+            'stock' => 5,
+            'is_active' => true,
+            'category_id' => $category->id,
+        ]);
+
+        $this->withSession([
+            'cart' => [
+                $product->id => [
+                    'name' => $product->name,
+                    'quantity' => 1,
+                    'price' => 200,
+                    'image_url' => null,
+                    'slug' => $product->slug,
+                ],
+            ],
+        ])->get(route('checkout.index'))
+            ->assertOk()
+            ->assertSee('طريقة إتمام الطلب: تأكيد الطلب عبر واتساب')
+            ->assertDontSee('name="payment_method"', false)
+            ->assertDontSee('الدفع عند الاستلام')
+            ->assertDontSee('بطاقة مدى / ائتمان')
+            ->assertDontSee('تمارا (3 دفعات)');
+    }
+
+    public function test_invoice_view_renders_guest_customer_name_safely_and_order_controller_eager_loads(): void
+    {
+        $admin = User::factory()->create(['is_admin' => true]);
+        $category = Category::create(['name' => 'سدر', 'slug' => 'sidr']);
+        $product = Product::create([
+            'name' => 'عسل سدر فاتورة',
+            'slug' => 'sidr-invoice',
+            'price' => 150,
+            'stock' => 5,
+            'is_active' => true,
+            'category_id' => $category->id,
+        ]);
+
+        $guestOrder = Order::create([
+            'user_id' => null,
+            'customer_name' => 'عميل ضيف مميز',
+            'customer_phone' => '0551234567',
+            'city' => 'الرياض',
+            'address' => 'حي العليا',
+            'total_amount' => 150,
+            'status' => 'completed',
+            'payment_method' => 'whatsapp',
+            'payment_status' => 'paid',
+        ]);
+
+        OrderItem::create([
+            'order_id' => $guestOrder->id,
+            'product_id' => $product->id,
+            'quantity' => 1,
+            'price' => 150,
+        ]);
+
+        $html = view('invoices.order', $guestOrder->getInvoiceData())->render();
+        $this->assertStringContainsString('#'.$guestOrder->id, $html);
+
+        $glyphs = new Arabic;
+        $expectedName = $glyphs->utf8Glyphs('عميل ضيف مميز');
+        $this->assertStringContainsString($expectedName, $html);
+
+        $this->actingAs($admin)
+            ->get(route('orders.invoice', $guestOrder))
+            ->assertOk()
+            ->assertHeader('content-type', 'application/pdf');
     }
 }

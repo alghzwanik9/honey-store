@@ -8,15 +8,15 @@ Harden, refactor, and test the **Riwaa Honey (متجر رِواء)** monolithic 
 ## 2) Current State
 - **Architecture & Branch:** Monolithic Full-Stack Laravel 12 application (`PHP 8.2.12`) on branch `refactor/whatsapp-checkout`, refactored from `acfcd16` across Tasks 1–8. Public/customer routes live in `routes/web.php` using Blade SSR, Tailwind CSS + Alpine.js bundled via Vite (`vite v7.3.1`), and Filament v5 / Livewire at `/admin`.
 - **Verification Status (All Green):**
-  - `php artisan test`: **55 passed** (228 assertions, `0` failures).
+  - `php artisan test`: **63 passed** (270 assertions, `0` failures).
   - `./vendor/bin/pint --test`: **PASS** (142 files, exit code `0`).
-  - `npm run build`: **PASS** (54 modules transformed, outputs `public/build/manifest.json`, `public/build/assets/app-Cq7rp5kh.css`, `public/build/assets/app-NmDuvWbt.js`).
+  - `npm run build`: **PASS** (54 modules transformed, outputs `public/build/manifest.json`, `public/build/assets/app-gG71yrOV.css`, `public/build/assets/app-NmDuvWbt.js`).
   - `php artisan route:list --except-vendor`: **49** application routes verified cleanly; online payment routes (`moyasar`, `tabby`, `tamara`) are gated behind `config('store.online_payments_enabled')` (`false` by default).
 - **Security & Data Integrity:**
   - CSRF exceptions for `admin/*` and `livewire/*` removed in `bootstrap/app.php`.
   - Filament `/admin` self-registration (`->registration()`) removed in `app/Providers/Filament/AdminPanelProvider.php`.
-  - Orders schema normalized (`database/migrations/2026_12_09_000001_refactor_orders_for_whatsapp_and_consistency.php`): `orders.user_id` converted to nullable `unsignedBigInteger` for guest checkout, `orders.status` aligned (`pending`, `confirmed`, `processing`, `shipped`, `completed`, `cancelled`), plus `customer_name` / `whatsapp_sent_at` support.
-  - `OrderService::placeWhatsAppOrder()` enforces `DB::transaction()` with `lockForUpdate()`, authoritative DB pricing (`effective_price`), and atomic stock decrement; `checkout.success` uses signed URLs (`URL::signedRoute`).
+  - Orders schema normalized (`database/migrations/2026_12_09_000000_refactor_orders_for_whatsapp_and_consistency.php`): `orders.user_id` converted to nullable `unsignedBigInteger` for guest checkout, `orders.status` aligned (`pending`, `confirmed`, `processing`, `shipped`, `completed`, `cancelled`), plus `customer_name` support.
+  - `OrderService::createWhatsAppOrder()` enforces `DB::transaction()` with `lockForUpdate()`, authoritative DB pricing (`Product::effectivePrice()`), and atomic stock decrement; `checkout.success` uses signed URLs (`URL::signedRoute`).
 - **Railway Deployment (Paused by User — Billing Blocker):**
   - Railway CLI (`5.74.0`) installed globally and authenticated as `alghzwanyk7@gmail.com` (workspace `alghzwanik9's Projects`, ID `334fb56e-cf74-4424-b3ed-aa6308cffe70`).
   - Existing project **`practical-harmony`** (`014622c1-168a-460c-b189-331c19b273f5`, environment `production` `a45df733-0cea-4a65-8a65-3573a88016c7`) contains:
@@ -39,7 +39,7 @@ Harden, refactor, and test the **Riwaa Honey (متجر رِواء)** monolithic 
   - `app/Services/StoreSettingsService.php`, `app/Services/CatalogService.php`
 - **Models & Migrations:**
   - `app/Models/Order.php`, `app/Models/Product.php`, `app/Models/Category.php`, `app/Models/Setting.php`, `app/Models/User.php`
-  - `database/migrations/2026_12_09_000001_refactor_orders_for_whatsapp_and_consistency.php`, `database/factories/UserFactory.php`
+  - `database/migrations/2026_12_09_000000_refactor_orders_for_whatsapp_and_consistency.php`, `database/factories/UserFactory.php`
 - **Filament Admin:**
   - `app/Filament/Pages/ManageStoreSettings.php`
   - `app/Filament/Resources/Orders/Schemas/OrderForm.php`, `app/Filament/Resources/Orders/Tables/OrdersTable.php`
@@ -64,7 +64,7 @@ Harden, refactor, and test the **Riwaa Honey (متجر رِواء)** monolithic 
    - Removed `->registration()` from `AdminPanelProvider`.
    - Gated online payment routes (`PaymentController`, `TabbyController`, `TamaraController`) behind `config('store.online_payments_enabled')` (`ONLINE_PAYMENTS_ENABLED=false` default) and added `AdminSecurityTest` + `PaymentFeatureFlagTest`.
 2. **Schema & User Model Consistency (`1439520`):**
-   - Added migration `2026_12_09_000001_refactor_orders_for_whatsapp_and_consistency.php` normalizing `orders.user_id` (`unsignedBigInteger`, nullable), `orders.status`, `customer_name`, and `whatsapp_sent_at`.
+   - Added migration `2026_12_09_000000_refactor_orders_for_whatsapp_and_consistency.php` normalizing `orders.user_id` (`unsignedBigInteger`, nullable), `orders.status`, and `customer_name`.
    - Aligned `UserFactory` and `RegisteredUserController` with `User::$phone` under strict Eloquent mode.
 3. **Cached Store Settings & Catalog Services (`6b55876`):**
    - Added `StoreSettingsService` and `CatalogService` with cache invalidation on `Setting`, `Category`, and `Product` model events, removing per-view uncached queries from `AppServiceProvider` and `layout.blade.php`.
@@ -106,5 +106,5 @@ Harden, refactor, and test the **Riwaa Honey (متجر رِواء)** monolithic 
    - Start/redeploy the `MySQL` service (`de1e614e-f9dd-4e93-b8f7-09692081ab2c`) in `practical-harmony` (`production` `a45df733-0cea-4a65-8a65-3573a88016c7`) so the `158.6 MB` DB volume is online.
    - Configure `STORE_WHATSAPP_NUMBER` (and verify `ONLINE_PAYMENTS_ENABLED=false`) on service `honey-store` (`2d06f219-6b7d-40b3-bb17-511a5db4043a`), then deploy via:
      `railway up -p 014622c1-168a-460c-b189-331c19b273f5 -e a45df733-0cea-4a65-8a65-3573a88016c7 -s 2d06f219-6b7d-40b3-bb17-511a5db4043a --detach --json`
-   - Confirm `php artisan migrate --force` applies `2026_12_09_000001_refactor_orders_for_whatsapp_and_consistency` cleanly on production, clear caches (`php artisan optimize:clear`), and verify store WhatsApp/contact settings in `/admin/manage-store-settings`.
+   - Confirm `php artisan migrate --force` applies `2026_12_09_000000_refactor_orders_for_whatsapp_and_consistency` cleanly on production, clear caches (`php artisan optimize:clear`), and verify store WhatsApp/contact settings in `/admin/manage-store-settings`.
    - Update `public/robots.txt` and Railway `APP_URL` if moving from `honey-store-production.up.railway.app` to `https://riwaa.store`.

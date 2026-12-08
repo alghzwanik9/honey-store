@@ -29,6 +29,35 @@ class StoreSettingsAndCatalogTest extends TestCase
         $this->assertSame('966551234567', $service->whatsappNumber());
     }
 
+    public function test_empty_store_whatsapp_db_row_falls_back_to_config(): void
+    {
+        config(['store.whatsapp_number' => '966551234567']);
+        config(['store.phone' => '0551234567']);
+        config(['store.email' => 'fallback@riwaa.test']);
+        config(['store.tiktok_url' => 'https://tiktok.com/@fallback']);
+
+        Setting::create(['key' => 'store_whatsapp', 'value' => '', 'type' => 'string']);
+        Setting::create(['key' => 'store_phone', 'value' => '', 'type' => 'string']);
+        Setting::create(['key' => 'store_email', 'value' => '', 'type' => 'string']);
+        Setting::create(['key' => 'store_tiktok_url', 'value' => '', 'type' => 'string']);
+
+        $service = app(StoreSettingsService::class);
+
+        $this->assertSame('966551234567', $service->whatsappNumber());
+        $this->assertSame('0551234567', $service->phone());
+        $this->assertSame('fallback@riwaa.test', $service->email());
+        $this->assertSame('https://tiktok.com/@fallback', $service->tiktokUrl());
+
+        $admin = User::factory()->create(['is_admin' => true]);
+        $this->actingAs($admin);
+
+        Livewire::test(ManageStoreSettings::class)
+            ->assertSet('data.store_whatsapp', '966551234567')
+            ->assertSet('data.store_phone', '0551234567')
+            ->assertSet('data.store_email', 'fallback@riwaa.test')
+            ->assertSet('data.store_tiktok_url', 'https://tiktok.com/@fallback');
+    }
+
     public function test_store_settings_service_normalizes_local_whatsapp_and_exposes_getters(): void
     {
         Setting::create(['key' => 'store_whatsapp', 'value' => '0551234567', 'type' => 'string']);

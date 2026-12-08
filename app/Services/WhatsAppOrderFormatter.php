@@ -23,7 +23,7 @@ class WhatsAppOrderFormatter
             "العنوان: {$order->address}",
         ];
 
-        if ($order->latitude && $order->longitude) {
+        if ($order->latitude !== null && $order->longitude !== null) {
             $lines[] = "الموقع: https://www.google.com/maps?q={$order->latitude},{$order->longitude}";
         }
 

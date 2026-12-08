@@ -35,17 +35,23 @@ class ManageStoreSettings extends Page implements HasSchemas
 
     public function mount(): void
     {
-        $settings = app(StoreSettingsService::class)->all();
+        $service = app(StoreSettingsService::class);
+        $settings = $service->all();
+
+        $whatsapp = trim((string) ($settings['store_whatsapp'] ?? ''));
+        $phone = trim((string) ($settings['store_phone'] ?? ''));
+        $email = trim((string) ($settings['store_email'] ?? ''));
+        $tiktok = trim((string) ($settings['store_tiktok_url'] ?? ''));
 
         $this->form->fill([
             'announcement_active' => ($settings['announcement_active'] ?? '0') === '1',
             'announcement_text' => $settings['announcement_text'] ?? '',
             'new_products_active' => ($settings['new_products_active'] ?? '0') === '1',
             'new_products_count' => $settings['new_products_count'] ?? '4',
-            'store_whatsapp' => $settings['store_whatsapp'] ?? config('store.whatsapp_number', '966500000000'),
-            'store_phone' => $settings['store_phone'] ?? config('store.phone', '0500000000'),
-            'store_email' => $settings['store_email'] ?? config('store.email', 'info@riwaa.store'),
-            'store_tiktok_url' => $settings['store_tiktok_url'] ?? config('store.tiktok_url', ''),
+            'store_whatsapp' => $whatsapp !== '' ? $whatsapp : $service->whatsappNumber(),
+            'store_phone' => $phone !== '' ? $phone : $service->phone(),
+            'store_email' => $email !== '' ? $email : $service->email(),
+            'store_tiktok_url' => $tiktok !== '' ? $tiktok : ($service->tiktokUrl() ?? ''),
         ]);
     }
 

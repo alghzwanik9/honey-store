@@ -21,7 +21,7 @@
         }
         
         @php
-            $arabic = new \Arphp\Glyphs();
+            $arabic = new \ArPHP\I18N\Arabic();
             $fix = function($text) use ($arabic) {
                 if (!$text) return '';
                 if (preg_match('/\p{Arabic}/u', $text)) {
@@ -238,9 +238,9 @@
                     <div class="info-card">
                         <span class="info-label">{{ $fix('العميل') }}</span>
                         <div class="info-value">
-                            <strong>{{ $fix($order->user->name ?? 'عميل زائر') }}</strong><br>
-                            {{ $order->user->email ?? '' }}<br>
-                            <span style="direction: ltr; display: inline-block;">{{ $order->customer_phone ?? $order->user->phone ?? '' }}</span><br>
+                            <strong>{{ $fix($order->customer_name ?? $order->user?->name ?? 'عميل زائر') }}</strong><br>
+                            {{ $order->user?->email ?? '' }}<br>
+                            <span style="direction: ltr; display: inline-block;">{{ $order->customer_phone ?? $order->user?->phone ?? '' }}</span><br>
                             {{ $fix($order->address ?? '') }}
                         </div>
                     </div>
@@ -274,7 +274,7 @@
                 @foreach($order->items as $item)
                 <tr>
                     <td>
-                        <strong style="color: #0f172a;">{{ $fix($item->product->name) }}</strong>
+                        <strong style="color: #0f172a;">{{ $fix($item->product?->name ?? 'منتج') }}</strong>
                     </td>
                     <td style="text-align: center;">{{ $item->quantity }}</td>
                     <td>

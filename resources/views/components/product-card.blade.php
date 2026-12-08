@@ -102,13 +102,13 @@
                         class="text-gray-400 font-medium text-xs md:text-sm line-through decoration-red-400/50 block w-full text-center -mb-1">{{ number_format($product->price) }}</span>
                     <div class="flex items-center gap-1">
                         <span
-                            class="text-emerald-700 font-bold text-lg md:text-xl tabular-nums">{{ number_format($product->sale_price) }}</span>
+                            class="text-emerald-700 font-bold text-lg md:text-xl tabular-nums">{{ number_format($product->effectivePrice()) }}</span>
                         <x-currency-symbol class="text-emerald-700" />
                     </div>
                 @else
                     <div class="flex items-center gap-1">
                         <span
-                            class="text-brand-navy font-bold text-lg md:text-xl tabular-nums">{{ number_format($product->price) }}</span>
+                            class="text-brand-navy font-bold text-lg md:text-xl tabular-nums">{{ number_format($product->effectivePrice()) }}</span>
                         <x-currency-symbol class="text-brand-gold" />
                     </div>
                 @endif

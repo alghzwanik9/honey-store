@@ -28,6 +28,12 @@ class CartService
 
     public function add(Product $product, int $quantity): void
     {
+        if ($quantity < 1) {
+            throw ValidationException::withMessages([
+                'quantity' => 'يجب أن تكون الكمية 1 على الأقل.',
+            ]);
+        }
+
         if (! $product->is_active || $product->stock <= 0) {
             throw ValidationException::withMessages([
                 'quantity' => 'هذا المنتج غير متوفر حالياً.',
@@ -44,7 +50,7 @@ class CartService
             ]);
         }
 
-        $unitPrice = $product->sale_price > 0 ? (float) $product->sale_price : (float) $product->price;
+        $unitPrice = $product->effectivePrice();
 
         $imageUrl = $product->image_url;
         if (! $imageUrl) {
@@ -72,7 +78,12 @@ class CartService
         }
 
         unset($cart[$productId]);
-        session()->put(self::SESSION_KEY, $cart);
+
+        if (empty($cart)) {
+            $this->clear();
+        } else {
+            session()->put(self::SESSION_KEY, $cart);
+        }
 
         return true;
     }

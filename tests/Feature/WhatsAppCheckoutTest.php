@@ -7,6 +7,7 @@ use App\Models\Order;
 use App\Models\Product;
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\WhatsAppOrderFormatter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -110,5 +111,103 @@ class WhatsAppCheckoutTest extends TestCase
 
         $order = Order::latest()->first();
         $this->assertSame($user->id, $order->user_id);
+    }
+
+    public function test_empty_cart_redirects_from_checkout_store_to_cart_index(): void
+    {
+        $this->post(route('checkout.store'), [
+            'customer_name' => 'أحمد',
+            'customer_phone' => '0550001111',
+            'city' => 'الرياض',
+            'address' => 'حي النرجس',
+        ])->assertRedirect(route('cart.index'));
+
+        $this->assertSame(0, Order::count());
+    }
+
+    public function test_checkout_fails_and_rolls_back_for_inactive_or_insufficient_stock_product(): void
+    {
+        $category = Category::create(['name' => 'سدر', 'slug' => 'sidr']);
+
+        $validProduct = Product::create([
+            'name' => 'عسل سدر صافي',
+            'slug' => 'sidr-valid',
+            'price' => 200,
+            'stock' => 5,
+            'is_active' => true,
+            'category_id' => $category->id,
+        ]);
+
+        $inactiveProduct = Product::create([
+            'name' => 'عسل غير نشط',
+            'slug' => 'sidr-inactive',
+            'price' => 150,
+            'stock' => 5,
+            'is_active' => false,
+            'category_id' => $category->id,
+        ]);
+
+        $this->withSession([
+            'cart' => [
+                $validProduct->id => ['name' => $validProduct->name, 'quantity' => 2, 'price' => 200, 'image_url' => null, 'slug' => $validProduct->slug],
+                $inactiveProduct->id => ['name' => $inactiveProduct->name, 'quantity' => 1, 'price' => 150, 'image_url' => null, 'slug' => $inactiveProduct->slug],
+            ],
+        ])
+            ->post(route('checkout.store'), [
+                'customer_name' => 'أحمد',
+                'customer_phone' => '0550001111',
+                'city' => 'الرياض',
+                'address' => 'حي النرجس',
+            ])
+            ->assertSessionHasErrors('cart');
+
+        $this->assertSame(0, Order::count());
+        $this->assertSame(5, $validProduct->fresh()->stock);
+
+        $lowStockProduct = Product::create([
+            'name' => 'عسل قليل المخزون',
+            'slug' => 'sidr-low-stock',
+            'price' => 150,
+            'stock' => 1,
+            'is_active' => true,
+            'category_id' => $category->id,
+        ]);
+
+        $this->withSession([
+            'cart' => [
+                $validProduct->id => ['name' => $validProduct->name, 'quantity' => 2, 'price' => 200, 'image_url' => null, 'slug' => $validProduct->slug],
+                $lowStockProduct->id => ['name' => $lowStockProduct->name, 'quantity' => 3, 'price' => 150, 'image_url' => null, 'slug' => $lowStockProduct->slug],
+            ],
+        ])
+            ->post(route('checkout.store'), [
+                'customer_name' => 'أحمد',
+                'customer_phone' => '0550001111',
+                'city' => 'الرياض',
+                'address' => 'حي النرجس',
+            ])
+            ->assertSessionHasErrors('cart');
+
+        $this->assertSame(0, Order::count());
+        $this->assertSame(5, $validProduct->fresh()->stock);
+        $this->assertSame(1, $lowStockProduct->fresh()->stock);
+    }
+
+    public function test_whatsapp_formatter_includes_zero_coordinates(): void
+    {
+        $order = Order::create([
+            'customer_name' => 'زائر',
+            'customer_phone' => '0550001111',
+            'city' => 'الرياض',
+            'address' => 'حي النرجس',
+            'latitude' => 0.0,
+            'longitude' => 0.0,
+            'total_amount' => 100,
+            'status' => 'pending',
+            'payment_method' => 'whatsapp',
+            'payment_status' => 'pending',
+        ]);
+
+        $summary = app(WhatsAppOrderFormatter::class)->buildPlainTextSummary($order);
+        $this->assertStringContainsString('https://www.google.com/maps?q=0,0', $summary);
     }
 }

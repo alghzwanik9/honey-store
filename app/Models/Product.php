@@ -35,6 +35,11 @@ class Product extends Model
         return $this->hasMany(OrderItem::class);
     }
 
+    public function effectivePrice(): float
+    {
+        return $this->sale_price > 0 ? (float) $this->sale_price : (float) $this->price;
+    }
+
     protected static function booted()
     {
         $flush = fn () => app(CatalogService::class)->clearCache();

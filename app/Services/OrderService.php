@@ -29,6 +29,7 @@ class OrderService
             $productIds = array_keys($cartItems);
             $products = Product::query()
                 ->whereIn('id', $productIds)
+                ->orderBy('id')
                 ->lockForUpdate()
                 ->get()
                 ->keyBy('id');
@@ -47,7 +48,7 @@ class OrderService
                     ]);
                 }
 
-                $unitPrice = $product->sale_price > 0 ? (float) $product->sale_price : (float) $product->price;
+                $unitPrice = $product->effectivePrice();
                 $totalAmount += $unitPrice * $quantity;
 
                 $lineItems[] = [

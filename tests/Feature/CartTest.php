@@ -6,6 +6,7 @@ use App\Models\Category;
 use App\Models\Product;
 use App\Services\CartService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
 class CartTest extends TestCase
@@ -124,5 +125,36 @@ class CartTest extends TestCase
     {
         $this->delete(route('cart.remove'), [])->assertSessionHasErrors('id');
         $this->delete(route('cart.remove'), ['id' => 99999])->assertRedirect()->assertSessionMissing('success');
+    }
+
+    public function test_cart_service_guards_non_positive_quantity_and_clears_session_when_last_item_removed(): void
+    {
+        $category = Category::create(['name' => 'سدر', 'slug' => 'sidr']);
+        $product = Product::create([
+            'name' => 'عسل سدر',
+            'slug' => 'sidr-5',
+            'price' => 200,
+            'sale_price' => 160,
+            'stock' => 5,
+            'is_active' => true,
+            'category_id' => $category->id,
+        ]);
+
+        $this->assertSame(160.0, $product->effectivePrice());
+
+        $cartService = app(CartService::class);
+
+        try {
+            $cartService->add($product, 0);
+            $this->fail('Expected ValidationException for non-positive quantity.');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('quantity', $e->errors());
+        }
+
+        $cartService->add($product, 1);
+        $this->assertTrue(session()->has('cart'));
+
+        $this->assertTrue($cartService->remove($product->id));
+        $this->assertFalse(session()->has('cart'));
     }
 }

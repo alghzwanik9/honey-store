@@ -38,6 +38,8 @@ class OrderController extends Controller
             abort(403);
         }
 
+        $order->loadMissing(['user', 'items.product']);
+
         $data = $order->getInvoiceData();
         $pdf = Pdf::loadView('invoices.order', $data);
 
