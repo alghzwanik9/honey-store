@@ -89,26 +89,33 @@ Route::get('/cart', [\App\Http\Controllers\CartController::class, 'index'])->nam
 Route::post('/cart/add/{product}', [\App\Http\Controllers\CartController::class, 'add'])->name('cart.add');
 Route::delete('/cart/remove', [\App\Http\Controllers\CartController::class, 'remove'])->name('cart.remove');
 
-// --- Payment Routes (Public to handle callbacks/redirects) ---
-Route::get('/checkout/callback', [\App\Http\Controllers\PaymentController::class, 'callback'])->name('checkout.callback');
+// --- Order Success Route ---
 Route::get('/checkout/{order}/success', [\App\Http\Controllers\PaymentController::class, 'success'])->name('checkout.success');
-Route::get('/payment/success/{order}', [\App\Http\Controllers\PaymentController::class, 'success'])->name('payment.success');
 
-// --- Tamara Routes ---
-Route::prefix('tamara')->name('tamara.')->group(function () {
-    Route::get('/{order}/success', [\App\Http\Controllers\TamaraController::class, 'success'])->name('success');
-    Route::get('/{order}/failure', [\App\Http\Controllers\TamaraController::class, 'failure'])->name('failure');
-    Route::get('/{order}/cancel', [\App\Http\Controllers\TamaraController::class, 'cancel'])->name('cancel');
-    Route::post('/notification', [\App\Http\Controllers\TamaraController::class, 'notification'])->name('notification');
-});
+if (config('store.online_payments_enabled')) {
+    // --- Payment Routes (Public to handle callbacks/redirects) ---
+    Route::get('/checkout/callback', [\App\Http\Controllers\PaymentController::class, 'callback'])->name('checkout.callback');
+    Route::get('/payment/success/{order}', [\App\Http\Controllers\PaymentController::class, 'success'])->name('payment.success');
 
-// --- Tabby Routes ---
-Route::prefix('tabby')->name('tabby.')->group(function () {
-    Route::post('/checkout', [\App\Http\Controllers\TabbyController::class, 'initiateTabbyCheckoutLocal'])->name('checkout');
-    Route::get('/{order}/success', [\App\Http\Controllers\TabbyController::class, 'success'])->name('success');
-    Route::get('/{order}/cancel', [\App\Http\Controllers\TabbyController::class, 'cancel'])->name('cancel');
-    Route::get('/{order}/failure', [\App\Http\Controllers\TabbyController::class, 'failure'])->name('failure');
-});
+    // --- Tamara Routes ---
+    Route::prefix('tamara')->name('tamara.')->group(function () {
+        Route::get('/{order}/success', [\App\Http\Controllers\TamaraController::class, 'success'])->name('success');
+        Route::get('/{order}/failure', [\App\Http\Controllers\TamaraController::class, 'failure'])->name('failure');
+        Route::get('/{order}/cancel', [\App\Http\Controllers\TamaraController::class, 'cancel'])->name('cancel');
+        Route::post('/notification', [\App\Http\Controllers\TamaraController::class, 'notification'])->name('notification');
+    });
+
+    // --- Tabby Routes ---
+    Route::prefix('tabby')->name('tabby.')->group(function () {
+        Route::post('/checkout', [\App\Http\Controllers\TabbyController::class, 'initiateTabbyCheckoutLocal'])->name('checkout');
+        Route::get('/{order}/success', [\App\Http\Controllers\TabbyController::class, 'success'])->name('success');
+        Route::get('/{order}/cancel', [\App\Http\Controllers\TabbyController::class, 'cancel'])->name('cancel');
+        Route::get('/{order}/failure', [\App\Http\Controllers\TabbyController::class, 'failure'])->name('failure');
+    });
+
+    // --- Webhooks (No Auth Required) ---
+    Route::post('/checkout/webhook', [\App\Http\Controllers\PaymentController::class, 'webhook'])->name('checkout.webhook');
+}
 
 // --- Authenticated Customer Routes ---
 
@@ -122,10 +129,12 @@ Route::middleware('auth')->group(function () {
     Route::get('/checkout', [CheckoutController::class, 'index'])->name('checkout.index');
     Route::post('/checkout', [CheckoutController::class, 'store'])->name('checkout.store');
 
-    Route::get('/checkout/{order}/payment', [\App\Http\Controllers\PaymentController::class, 'show'])->name('checkout.payment');
-    Route::get('/checkout/{order}/bnpl', [\App\Http\Controllers\PaymentController::class, 'bnpl'])->name('checkout.bnpl');
-    Route::post('/checkout/{order}/tamara-init', [\App\Http\Controllers\TamaraController::class, 'initTamara'])->name('tamara.init');
-    Route::post('/checkout/{order}/tabby-init', [\App\Http\Controllers\TabbyController::class, 'initTabby'])->name('tabby.init');
+    if (config('store.online_payments_enabled')) {
+        Route::get('/checkout/{order}/payment', [\App\Http\Controllers\PaymentController::class, 'show'])->name('checkout.payment');
+        Route::get('/checkout/{order}/bnpl', [\App\Http\Controllers\PaymentController::class, 'bnpl'])->name('checkout.bnpl');
+        Route::post('/checkout/{order}/tamara-init', [\App\Http\Controllers\TamaraController::class, 'initTamara'])->name('tamara.init');
+        Route::post('/checkout/{order}/tabby-init', [\App\Http\Controllers\TabbyController::class, 'initTabby'])->name('tabby.init');
+    }
 
     Route::get('/orders/{order}', [\App\Http\Controllers\OrderController::class, 'show'])->name('orders.show');
     Route::get('/orders/{order}/invoice', [\App\Http\Controllers\OrderController::class, 'downloadInvoice'])->name('orders.invoice');
@@ -135,9 +144,6 @@ Route::middleware('auth')->group(function () {
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
-
-// --- Webhooks (No Auth Required) ---
-Route::post('/checkout/webhook', [\App\Http\Controllers\PaymentController::class, 'webhook'])->name('checkout.webhook');
 
 
 

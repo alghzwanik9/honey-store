@@ -28,7 +28,6 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             ->login()
-            ->registration() // <--- أضف هذا السطر هنا لتفعيل إنشاء حساب جديد
             ->colors([
                 'primary' => Color::Amber,
             ])

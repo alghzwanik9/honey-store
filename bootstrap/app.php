@@ -28,13 +28,19 @@ $middleware->redirectGuestsTo(function (\Illuminate\Http\Request $request) {
             'admin.redirect' => \App\Http\Middleware\AdminRedirect::class,
         ]);
 
-        $middleware->validateCsrfTokens(except: [
-            'checkout/webhook', // Exclude Moyasar Webhook
-            'checkout/callback', // Exclude Callback in case of POST
-            'tamara/notification', // Exclude Tamara Webhooks
-            'admin/*', // Allow Filament admin POST requests
-            'livewire/*', // Allow Livewire requests used by Filament
-        ]);
+        $middleware->prependToPriorityList(
+            \Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests::class,
+            \App\Http\Middleware\AdminRedirect::class,
+        );
+    })
+    ->booted(function (): void {
+        if (config('store.online_payments_enabled')) {
+            \Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::except([
+                'checkout/webhook',
+                'checkout/callback',
+                'tamara/notification',
+            ]);
+        }
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //
