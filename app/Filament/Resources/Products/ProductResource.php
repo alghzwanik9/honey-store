@@ -8,8 +8,8 @@ use App\Filament\Resources\Products\Pages\ListProducts;
 use App\Filament\Resources\Products\Schemas\ProductForm;
 use App\Filament\Resources\Products\Tables\ProductsTable;
 use App\Models\Product;
-use Filament\Resources\Resource; // تم استبدال Schema بـ Form
-use Filament\Schemas\Schema;
+use Filament\Resources\Resource;
+use Filament\Schemas\Schema; // تم استبدال Schema بـ Form
 use Filament\Tables\Table;
 
 class ProductResource extends Resource
