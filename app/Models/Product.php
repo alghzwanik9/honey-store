@@ -33,13 +33,19 @@ class Product extends Model
 
     protected static function booted()
     {
-        static::saved(function ($product) {
+        $flush = fn () => app(\App\Services\CatalogService::class)->clearCache();
+
+        static::saved(function ($product) use ($flush) {
             if ($product->isDirty('image_url') && $product->image_url) {
                 $path = \Illuminate\Support\Facades\Storage::disk('public')->path($product->image_url);
                 if (file_exists($path)) {
                     \Spatie\LaravelImageOptimizer\Facades\ImageOptimizer::optimize($path);
                 }
             }
+
+            $flush();
         });
+
+        static::deleted($flush);
     }
 }

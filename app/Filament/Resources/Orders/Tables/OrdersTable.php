@@ -34,17 +34,38 @@ class OrdersTable
                     ->badge()
                     ->color(fn(?string $state): string => match ($state) {
                         'completed' => 'success',
-                        'shipped' => 'info',
+                        'shipped' => 'primary',
+                        'confirmed', 'processing' => 'info',
                         'pending' => 'warning',
                         'cancelled' => 'danger',
                         default => 'gray',
                     })
                     ->formatStateUsing(fn(?string $state): string => match ($state) {
                         'pending' => 'قيد الانتظار',
+                        'confirmed' => 'تم التأكيد',
+                        'processing' => 'جاري التجهيز',
                         'shipped' => 'تم الشحن',
                         'completed' => 'مكتمل',
                         'cancelled' => 'ملغي',
                         default => $state ?? '-',
+                    })
+                    ->searchable(),
+                TextColumn::make('payment_method')
+                    ->label('طريقة الدفع')
+                    ->badge()
+                    ->color(fn(?string $state): string => match ($state) {
+                        'whatsapp' => 'success',
+                        'cod' => 'warning',
+                        'card', 'tamara', 'tabby' => 'info',
+                        default => 'gray',
+                    })
+                    ->formatStateUsing(fn(?string $state): string => match ($state) {
+                        'whatsapp' => 'طلب عبر واتساب',
+                        'cod' => 'الدفع عند الاستلام',
+                        'card' => 'بطاقة مدى / ائتمان',
+                        'tamara' => 'تمارا',
+                        'tabby' => 'تابي',
+                        default => $state ?? 'طلب عبر واتساب',
                     })
                     ->searchable(),
                 TextColumn::make('payment_status')
@@ -79,6 +100,8 @@ class OrdersTable
                     ->label('حالة الطلب')
                     ->options([
                         'pending' => 'قيد الانتظار',
+                        'confirmed' => 'تم التأكيد',
+                        'processing' => 'جاري التجهيز',
                         'shipped' => 'تم الشحن',
                         'completed' => 'مكتمل',
                         'cancelled' => 'ملغي',

@@ -11,6 +11,7 @@ use Filament\Forms\Components\Toggle;
 use Filament\Forms\Components\TextInput;
 use Filament\Actions\Action;
 use App\Models\Setting;
+use App\Services\StoreSettingsService;
 use Filament\Notifications\Notification;
 
 class ManageStoreSettings extends Page implements HasSchemas
@@ -28,11 +29,17 @@ class ManageStoreSettings extends Page implements HasSchemas
 
     public function mount(): void
     {
+        $settings = app(StoreSettingsService::class)->all();
+
         $this->form->fill([
-            'announcement_active' => Setting::where('key', 'announcement_active')->value('value') == '1',
-            'announcement_text' => Setting::where('key', 'announcement_text')->value('value') ?? '',
-            'new_products_active' => Setting::where('key', 'new_products_active')->value('value') == '1',
-            'new_products_count' => Setting::where('key', 'new_products_count')->value('value') ?? '4',
+            'announcement_active' => ($settings['announcement_active'] ?? '0') === '1',
+            'announcement_text' => $settings['announcement_text'] ?? '',
+            'new_products_active' => ($settings['new_products_active'] ?? '0') === '1',
+            'new_products_count' => $settings['new_products_count'] ?? '4',
+            'store_whatsapp' => $settings['store_whatsapp'] ?? config('store.whatsapp_number', '966500000000'),
+            'store_phone' => $settings['store_phone'] ?? config('store.phone', '0500000000'),
+            'store_email' => $settings['store_email'] ?? config('store.email', 'info@riwaa.store'),
+            'store_tiktok_url' => $settings['store_tiktok_url'] ?? config('store.tiktok_url', ''),
         ]);
     }
 
@@ -81,6 +88,27 @@ class ManageStoreSettings extends Page implements HasSchemas
                             ->minValue(4)
                             ->maxValue(12),
                     ])->columns(1),
+
+                Section::make('بيانات التواصل والطلب عبر واتساب')
+                    ->description('رقم الواتساب وبيانات التواصل الظاهرة للعملاء')
+                    ->schema([
+                        TextInput::make('store_whatsapp')
+                            ->label('رقم الواتساب (بدون +)')
+                            ->placeholder('966500000000')
+                            ->tel(),
+                        TextInput::make('store_phone')
+                            ->label('رقم الجوال للعرض')
+                            ->placeholder('0500000000')
+                            ->tel(),
+                        TextInput::make('store_email')
+                            ->label('البريد الإلكتروني')
+                            ->email()
+                            ->placeholder('info@riwaa.store'),
+                        TextInput::make('store_tiktok_url')
+                            ->label('رابط تيك توك')
+                            ->url()
+                            ->placeholder('https://tiktok.com/@...'),
+                    ])->columns(2),
             ])
             ->statePath('data');
     }
@@ -100,9 +128,15 @@ class ManageStoreSettings extends Page implements HasSchemas
         $data = $this->form->getState();
 
         Setting::updateOrCreate(['key' => 'announcement_active'], ['value' => $data['announcement_active'] ? '1' : '0', 'type' => 'boolean']);
-        Setting::updateOrCreate(['key' => 'announcement_text'], ['value' => $data['announcement_text'], 'type' => 'string']);
+        Setting::updateOrCreate(['key' => 'announcement_text'], ['value' => $data['announcement_text'] ?? '', 'type' => 'string']);
         Setting::updateOrCreate(['key' => 'new_products_active'], ['value' => $data['new_products_active'] ? '1' : '0', 'type' => 'boolean']);
-        Setting::updateOrCreate(['key' => 'new_products_count'], ['value' => $data['new_products_count'], 'type' => 'integer']);
+        Setting::updateOrCreate(['key' => 'new_products_count'], ['value' => $data['new_products_count'] ?? '4', 'type' => 'integer']);
+        Setting::updateOrCreate(['key' => 'store_whatsapp'], ['value' => $data['store_whatsapp'] ?? '', 'type' => 'string']);
+        Setting::updateOrCreate(['key' => 'store_phone'], ['value' => $data['store_phone'] ?? '', 'type' => 'string']);
+        Setting::updateOrCreate(['key' => 'store_email'], ['value' => $data['store_email'] ?? '', 'type' => 'string']);
+        Setting::updateOrCreate(['key' => 'store_tiktok_url'], ['value' => $data['store_tiktok_url'] ?? '', 'type' => 'string']);
+
+        app(StoreSettingsService::class)->clearCache();
 
         Notification::make()
             ->success()

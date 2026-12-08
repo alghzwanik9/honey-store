@@ -30,10 +30,23 @@ class OrderForm
                     ->numeric()
                     ->suffix('ر.س')
                     ->readonly(),
+                Select::make('payment_method')
+                    ->label('طريقة الدفع')
+                    ->options([
+                        'whatsapp' => 'طلب عبر واتساب',
+                        'cod' => 'الدفع عند الاستلام',
+                        'card' => 'بطاقة مدى / ائتمان',
+                        'tamara' => 'تمارا',
+                        'tabby' => 'تابي',
+                    ])
+                    ->disabled()
+                    ->dehydrated(false),
                 Select::make('status')
                     ->label('حالة الطلب')
                     ->options([
                         'pending' => 'قيد الانتظار',
+                        'confirmed' => 'تم التأكيد',
+                        'processing' => 'جاري التجهيز',
                         'shipped' => 'تم الشحن',
                         'completed' => 'مكتمل',
                         'cancelled' => 'ملغي',

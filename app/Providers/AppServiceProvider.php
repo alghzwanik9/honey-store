@@ -26,15 +26,9 @@ class AppServiceProvider extends ServiceProvider
 
         \Illuminate\Database\Eloquent\Model::shouldBeStrict(!app()->isProduction());
 
-        // Share categories with all views for navigation
-        try {
-            // Using View Composer to avoid issues during migration/seed
-            \Illuminate\Support\Facades\View::composer('*', function ($view) {
-                // Cache this query if needed, for now direct
-                $view->with('honeyCategories', \App\Models\Category::where('slug', '!=', 'honey')->get());
-            });
-        } catch (\Exception $e) {
-            // Log or ignore if table doesn't exist yet
-        }
+        \Illuminate\Support\Facades\View::composer(['components.layout', 'layouts.navigation', 'privacy-policy'], function ($view) {
+            $view->with('honeyCategories', app(\App\Services\CatalogService::class)->getNavigationCategories());
+            $view->with('storeSettings', app(\App\Services\StoreSettingsService::class));
+        });
     }
 }
