@@ -2,55 +2,40 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\AddToCartRequest;
+use App\Http\Requests\RemoveFromCartRequest;
 use App\Models\Product;
-use Illuminate\Http\Request;
+use App\Services\CartService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\View\View;
 
 class CartController extends Controller
 {
-    public function index()
-    {
-        $cart = session()->get('cart', []);
-        $total = array_reduce($cart, function ($carry, $item) {
-            return $carry + ($item['price'] * $item['quantity']);
-        }, 0);
+    public function __construct(
+        private readonly CartService $cart
+    ) {}
 
-        return view('cart', compact('cart', 'total'));
+    public function index(): View
+    {
+        return view('cart', [
+            'cart' => $this->cart->all(),
+            'total' => $this->cart->total(),
+        ]);
     }
 
-    public function add(Request $request, Product $product)
+    public function add(AddToCartRequest $request, Product $product): RedirectResponse
     {
-        $validated = $request->validate([
-            'quantity' => 'required|integer|min:1|max:' . $product->stock,
-        ]);
-
-        $cart = session()->get('cart', []);
-
-        if (isset($cart[$product->id])) {
-            $cart[$product->id]['quantity'] += $validated['quantity'];
-        } else {
-            $cart[$product->id] = [
-                "name" => $product->name,
-                "quantity" => $validated['quantity'],
-                "price" => $product->sale_price > 0 ? $product->sale_price : $product->price,
-                "image_url" => $product->image_url ?: ($product->category ? $product->category->image : null),
-                "slug" => $product->slug
-            ];
-        }
-
-        session()->put('cart', $cart);
+        $this->cart->add($product, (int) $request->validated('quantity'));
 
         return redirect()->back()->with('success', 'تم إضافة المنتج للسلة بنجاح!');
     }
 
-    public function remove(Request $request)
+    public function remove(RemoveFromCartRequest $request): RedirectResponse
     {
-        if ($request->id) {
-            $cart = session()->get('cart');
-            if (isset($cart[$request->id])) {
-                unset($cart[$request->id]);
-                session()->put('cart', $cart);
-            }
-            return redirect()->back()->with('success', 'تم حذف المنتج من السلة!');
-        }
+        $removed = $this->cart->remove((int) $request->validated('id'));
+
+        return $removed
+            ? redirect()->back()->with('success', 'تم حذف المنتج من السلة!')
+            : redirect()->back();
     }
 }
