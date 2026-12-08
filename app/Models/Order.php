@@ -2,28 +2,24 @@
 
 namespace App\Models;
 
+use App\Traits\HasZatcaQr;
 use Illuminate\Database\Eloquent\Model;
 
-/**
- * @property int $id
- * @property int $user_id
- * @property string $status
- * @property float $total
- * @property string|null $payment_method
- * @property string|null $payment_id
- * @property string|null $payment_status
- * @property string|null $address
- * @property string|null $phone
- * @property string|null $notes
- * @property string|null $lat
- * @property string|null $lng
- * @property \Carbon\Carbon $created_at
- * @property \Carbon\Carbon $updated_at
- */
 class Order extends Model
 {
-    use \App\Traits\HasZatcaQr;
+    use HasZatcaQr;
+
     protected $guarded = [];
+
+    protected function casts(): array
+    {
+        return [
+            'user_id' => 'integer',
+            'total_amount' => 'decimal:2',
+            'latitude' => 'float',
+            'longitude' => 'float',
+        ];
+    }
 
     public function items()
     {
@@ -33,5 +29,30 @@ class Order extends Model
     public function user()
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function getPaymentMethodLabelAttribute(): string
+    {
+        return match ($this->payment_method) {
+            'whatsapp' => 'طلب عبر واتساب',
+            'cod' => 'الدفع عند الاستلام',
+            'card' => 'بطاقة مدى / ائتمان',
+            'tamara' => 'تمارا',
+            'tabby' => 'تابي',
+            default => (string) ($this->payment_method ?? 'طلب عبر واتساب'),
+        };
+    }
+
+    public function getStatusLabelAttribute(): string
+    {
+        return match ($this->status) {
+            'pending' => 'قيد الانتظار',
+            'confirmed' => 'تم التأكيد',
+            'processing' => 'جاري التجهيز',
+            'shipped' => 'تم الشحن',
+            'completed' => 'مكتمل',
+            'cancelled' => 'ملغي',
+            default => (string) $this->status,
+        };
     }
 }
