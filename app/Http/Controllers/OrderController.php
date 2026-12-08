@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Order;
+use App\Services\WhatsAppOrderFormatter;
 use Illuminate\Http\Request;
 use Barryvdh\DomPDF\Facade\Pdf;
 use SimpleSoftwareIO\QrCode\Facades\QrCode;
@@ -15,15 +16,19 @@ class OrderController extends Controller
         return view('orders.index', compact('orders'));
     }
 
-    public function show(Order $order)
+    public function show(Order $order, WhatsAppOrderFormatter $whatsApp)
     {
-        $order->load('items.product');
         // specific user check
         if ((int)$order->user_id !== auth()->id()) {
             abort(403);
         }
 
-        return view('orders.show', compact('order'));
+        $order->load('items.product');
+
+        return view('orders.show', [
+            'order' => $order,
+            'whatsappUrl' => $whatsApp->buildWhatsAppUrl($order),
+        ]);
     }
 
     public function downloadInvoice(Order $order)

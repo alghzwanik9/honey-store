@@ -33,6 +33,15 @@
                 </div>
             </div>
 
+            @isset($whatsappUrl)
+                <div class="mb-8">
+                    <a href="{{ $whatsappUrl }}" target="_blank" rel="noopener noreferrer"
+                       class="inline-flex items-center justify-center gap-3 bg-emerald-600 hover:bg-emerald-500 text-white font-black py-4 px-10 rounded-xl shadow-xl transition-all duration-300">
+                        <span>إرسال وتأكيد الطلب عبر واتساب</span>
+                    </a>
+                </div>
+            @endisset
+
             <div class="flex flex-col sm:flex-row gap-4 justify-center">
                 <a href="/" class="bg-brand-navy text-brand-gold hover:bg-brand-gold hover:text-brand-navy font-black py-4 px-10 rounded-xl shadow-xl transition-all duration-300">
                     العودة للرئيسية
