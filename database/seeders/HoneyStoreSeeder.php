@@ -15,26 +15,33 @@ class HoneyStoreSeeder extends Seeder
     public function run(): void
     {
         $categoriesData = [
-            ['name' => 'عسل السدر', 'slug' => 'aasl-alsdr'],
-            ['name' => 'عسل السمرة', 'slug' => 'aasl-alsmr'],
-            ['name' => 'عسل الطلح', 'slug' => 'aasl-altlh'],
-            ['name' => 'عسل المجرى', 'slug' => 'aasl-almgr'],
-            ['name' => 'عسل السلام', 'slug' => 'aasl-alslam'],
-            ['name' => 'عسل الضهيانة', 'slug' => 'aasl-aldhyan'],
-            ['name' => 'عسل الزهور', 'slug' => 'aasl-alzhor'],
-            ['name' => 'حبوب اللقاح', 'slug' => 'hbob-allkah'],
-            ['name' => 'غذاء ملكات النحل', 'slug' => 'ghthaaa-mlkat-alnhl'],
-            ['name' => 'شمع العسل', 'slug' => 'beeswax'],
-            ['name' => 'العروض', 'slug' => 'offers'],
+            ['name' => 'عسل السدر', 'slug' => 'aasl-alsdr', 'image' => '/images/products/sidr-salam.jpeg'],
+            ['name' => 'عسل السمرة', 'slug' => 'aasl-alsmr', 'image' => '/images/products/talh-samra.jpeg'],
+            ['name' => 'عسل الطلح', 'slug' => 'aasl-altlh', 'image' => '/images/products/talh-samra.jpeg'],
+            ['name' => 'عسل المجرى', 'slug' => 'aasl-almgr', 'image' => '/images/products/majra.jpeg'],
+            ['name' => 'عسل السلام', 'slug' => 'aasl-alslam', 'image' => '/images/products/sidr-salam.jpeg'],
+            ['name' => 'عسل الضهيانة', 'slug' => 'aasl-aldhyan', 'image' => '/images/products/dahyana.jpeg'],
+            ['name' => 'عسل الزهور', 'slug' => 'aasl-alzhor', 'image' => '/images/products/moringa.jpeg'],
+            ['name' => 'حبوب اللقاح', 'slug' => 'hbob-allkah', 'image' => null],
+            ['name' => 'غذاء ملكات النحل', 'slug' => 'ghthaaa-mlkat-alnhl', 'image' => null],
+            ['name' => 'شمع العسل', 'slug' => 'beeswax', 'image' => null],
+            ['name' => 'العروض', 'slug' => 'offers', 'image' => '/images/products/sidr-salam.jpeg'],
         ];
 
         $categories = [];
         foreach ($categoriesData as $cat) {
             $categories[$cat['slug']] = Category::updateOrCreate(
                 ['slug' => $cat['slug']],
-                ['name' => $cat['name']]
+                [
+                    'name' => $cat['name'],
+                    'image' => $cat['image'],
+                ]
             );
         }
+
+        // Update legacy existing categories in production DB if present
+        Category::where('slug', 'aasl-smr')->update(['image' => '/images/products/talh-samra.jpeg']);
+        Category::where('slug', 'aasl-almorynka')->update(['image' => '/images/products/moringa.jpeg']);
 
         // Remove legacy demo slugs if present and unused by orders
         Product::query()

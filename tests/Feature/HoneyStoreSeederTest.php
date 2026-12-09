@@ -36,6 +36,12 @@ class HoneyStoreSeederTest extends TestCase
             $this->assertDatabaseHas('categories', ['slug' => $slug]);
         }
 
+        $this->assertDatabaseHas('categories', ['slug' => 'aasl-alsdr', 'image' => '/images/products/sidr-salam.jpeg']);
+        $this->assertDatabaseHas('categories', ['slug' => 'aasl-altlh', 'image' => '/images/products/talh-samra.jpeg']);
+        $this->assertDatabaseHas('categories', ['slug' => 'aasl-almgr', 'image' => '/images/products/majra.jpeg']);
+        $this->assertDatabaseHas('categories', ['slug' => 'aasl-aldhyan', 'image' => '/images/products/dahyana.jpeg']);
+        $this->assertDatabaseHas('categories', ['slug' => 'aasl-alzhor', 'image' => '/images/products/moringa.jpeg']);
+
         $offersCategory = Category::where('slug', 'offers')->firstOrFail();
         $this->assertSame(20, Product::where('category_id', $offersCategory->id)->count());
         $this->assertSame(25, Product::where('category_id', '!=', $offersCategory->id)->count());
