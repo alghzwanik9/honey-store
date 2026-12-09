@@ -50,25 +50,11 @@
                     </div>
 
                     @php
-                        // Image Logic: Product Image > Category Image > Placeholder
-                        $imageUrl = $product->image_url
-                            ? Storage::url($product->image_url)
-                            : ($product->category && $product->category->image
-                                ? Storage::url($product->category->image)
-                                : null);
+                        $imageUrl = $product->displayImageUrl();
                     @endphp
 
-                    @if ($imageUrl)
-                        <img src="{{ $imageUrl }}" alt="{{ $product->name }}" loading="lazy"
-                            class="max-w-full max-h-full object-contain transform group-hover:scale-110 transition-transform duration-1000 drop-shadow-2xl">
-                    @else
-                        <div class="w-full h-full flex items-center justify-center text-gray-300 flex-col gap-4">
-                            <div class="w-32 h-32 bg-brand-cream rounded-full flex items-center justify-center">
-                                <span class="text-6xl">🍯</span>
-                            </div>
-                            <span class="text-lg font-bold text-brand-navy/30">لا توجد صورة متوفرة</span>
-                        </div>
-                    @endif
+                    <img src="{{ $imageUrl }}" alt="{{ $product->name }}" loading="lazy"
+                        class="max-w-full max-h-full object-contain transform group-hover:scale-110 transition-transform duration-1000 drop-shadow-2xl">
                 </div>
 
                 {{-- قسم المحتوى --}}

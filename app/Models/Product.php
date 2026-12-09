@@ -6,6 +6,7 @@ use App\Services\CatalogService;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Spatie\LaravelImageOptimizer\Facades\ImageOptimizer;
 
 /**
@@ -38,6 +39,19 @@ class Product extends Model
     public function effectivePrice(): float
     {
         return $this->sale_price > 0 ? (float) $this->sale_price : (float) $this->price;
+    }
+
+    public function displayImageUrl(): string
+    {
+        $path = $this->image_url ?: $this->category?->image;
+
+        if ($path) {
+            return Str::startsWith($path, ['http://', 'https://', '/'])
+                ? $path
+                : Storage::url($path);
+        }
+
+        return asset('images/jar-plain.png');
     }
 
     protected static function booted()

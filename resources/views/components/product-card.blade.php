@@ -25,11 +25,7 @@
         $badgeClasses = 'bg-brand-gold/20 backdrop-blur-md text-brand-gold-dark border-brand-gold shadow-sm';
     }
 
-    $imageUrl = $product->image_url
-        ? Storage::url($product->image_url)
-        : ($product->category && $product->category->image
-            ? Storage::url($product->category->image)
-            : null);
+    $imageUrl = $product->displayImageUrl();
 @endphp
 
 <div
@@ -44,7 +40,7 @@
 
     <a href="{{ route('products.show', $product) }}" class="flex flex-col grow">
         {{-- صورة المنتج --}}
-        <div class="relative h-64 md:h-72 w-full bg-gray-50 overflow-hidden text-center">
+        <div class="relative h-64 md:h-72 w-full bg-white overflow-hidden text-center">
             {{-- Badge: ينفد قريباً --}}
             @if ($isLowStock)
                 <div class="absolute top-2 right-2 z-10">
@@ -65,18 +61,9 @@
                 @endif
             </div>
 
-            @if ($imageUrl)
-                <img src="{{ $imageUrl }}" alt="{{ $product->name }}"
-                    loading="{{ $index < 4 ? 'eager' : 'lazy' }}"
-                    class="w-full h-full object-cover transform group-hover:scale-110 transition-transform duration-700">
-            @else
-                <div class="w-full h-full flex items-center justify-center text-gray-200">
-                    <div class="text-center">
-                        <span class="text-4xl md:text-5xl block mb-2">🍯</span>
-                        <span class="text-[10px] md:text-xs text-gray-300">لا توجد صورة</span>
-                    </div>
-                </div>
-            @endif
+            <img src="{{ $imageUrl }}" alt="{{ $product->name }}"
+                loading="{{ $index < 4 ? 'eager' : 'lazy' }}"
+                class="w-full h-full object-contain bg-white p-2 transform group-hover:scale-105 transition-transform duration-700">
         </div>
 
         {{-- معلومات المنتج --}}
