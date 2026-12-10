@@ -30,8 +30,9 @@ RUN docker-php-ext-install pdo_mysql mbstring exif pcntl bcmath gd zip calendar
 RUN docker-php-ext-configure intl \
     && docker-php-ext-install intl
 
-# Get latest Composer
+# Get latest Composer and pnpm
 COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
+RUN npm install -g pnpm@12.6.0
 
 # Set working directory
 WORKDIR /var/www
@@ -45,8 +46,8 @@ COPY --chown=www-data:www-data . /var/www
 # Install composer dependencies
 RUN composer install --no-interaction --optimize-autoloader --no-dev
 
-# Install NPM dependencies & Build Assets
-RUN npm install && npm run build
+# Install JS dependencies with pnpm & Build Assets
+RUN pnpm install --frozen-lockfile && pnpm run build
 
 # Nginx Configuration
 COPY .docker/nginx.conf /etc/nginx/sites-available/default
