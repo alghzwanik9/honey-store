@@ -54,8 +54,7 @@ class User extends Authenticatable implements FilamentUser
 
     public function canAccessPanel(Panel $panel): bool
     {
-        return in_array($this->email, ['alghzwany7@gmail.com', 'info@riwaa.store'])
-            || $this->is_admin === true;
+        return $this->is_admin === true;
     }
 
     public function orders()

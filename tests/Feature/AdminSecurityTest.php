@@ -24,6 +24,20 @@ class AdminSecurityTest extends TestCase
             ->assertRedirect('/');
     }
 
+    public function test_store_email_without_admin_flag_cannot_access_admin_panel(): void
+    {
+        $user = User::factory()->create([
+            'email' => 'info@riwaa.store',
+            'is_admin' => false,
+        ]);
+
+        $this->assertFalse($user->canAccessPanel(filament()->getPanel('admin')));
+
+        $this->actingAs($user)
+            ->get('/admin')
+            ->assertRedirect('/');
+    }
+
     public function test_csrf_is_not_disabled_on_admin_or_livewire(): void
     {
         $bootstrap = file_get_contents(base_path('bootstrap/app.php'));
