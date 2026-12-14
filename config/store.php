@@ -6,4 +6,5 @@ return [
     'phone' => env('STORE_PHONE', '0500000000'),
     'email' => env('STORE_EMAIL', 'info@riwaa.store'),
     'tiktok_url' => env('STORE_TIKTOK_URL'),
+    'pending_whatsapp_expiry_hours' => (int) env('PENDING_WHATSAPP_EXPIRY_HOURS', 48),
 ];

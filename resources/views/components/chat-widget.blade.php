@@ -165,15 +165,25 @@
                 fetch('{{ route('chat.send') }}', {
                     method: 'POST',
                     headers: {
+                        'Accept': 'application/json',
                         'Content-Type': 'application/json',
                         'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]') ? document.querySelector('meta[name="csrf-token"]').content : '{{ csrf_token() }}'
                     },
                     body: JSON.stringify({ message: userMsg })
-                }).then(res => res.json()).then(data => {
+                }).then(async res => {
+                    let data = null;
+                    try {
+                        data = await res.json();
+                    } catch (_) {}
+
+                    const reply = data?.reply || (res.status === 429
+                        ? 'عذراً، أرسلت رسائل كثيرة في وقت قصير. يرجى الانتظار دقيقة ثم المحاولة.'
+                        : 'عذراً، حدث خطأ في الاتصال. يرجى المحاولة مرة أخرى.');
+
                     this.isTyping = false;
                     this.messages.push({
                         id: Date.now(),
-                        text: data.reply,
+                        text: reply,
                         sender: 'bot',
                         time: new Date().toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit' })
                     });

@@ -20,19 +20,25 @@ Route::get('/', HomeController::class)->name('home');
 Route::get('/products/{product:slug}', [ProductController::class, 'show'])->name('products.show');
 
 // AI Chat Route (Public)
-Route::post('/chat', [ChatController::class, 'sendMessage'])->name('chat.send');
+Route::post('/chat', [ChatController::class, 'sendMessage'])
+    ->middleware('throttle:chat')
+    ->name('chat.send');
 
 // Sitemap
 Route::get('/sitemap.xml', SitemapController::class);
 
 // --- Cart Routes ---
 Route::get('/cart', [CartController::class, 'index'])->name('cart.index');
-Route::post('/cart/add/{product}', [CartController::class, 'add'])->name('cart.add');
+Route::post('/cart/add/{product}', [CartController::class, 'add'])
+    ->middleware('throttle:cart')
+    ->name('cart.add');
 Route::delete('/cart/remove', [CartController::class, 'remove'])->name('cart.remove');
 
 // --- Checkout Routes (Public: Guest & Authenticated) ---
 Route::get('/checkout', [CheckoutController::class, 'index'])->name('checkout.index');
-Route::post('/checkout', [CheckoutController::class, 'store'])->name('checkout.store');
+Route::post('/checkout', [CheckoutController::class, 'store'])
+    ->middleware('throttle:checkout')
+    ->name('checkout.store');
 Route::get('/checkout/{order}/success', [CheckoutController::class, 'success'])
     ->middleware('signed')
     ->name('checkout.success');

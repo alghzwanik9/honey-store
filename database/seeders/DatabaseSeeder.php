@@ -12,13 +12,13 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        if (! User::where('email', 'test@example.com')->exists()) {
+        if (! app()->isProduction() && ! User::where('email', 'test@example.com')->exists()) {
             User::factory()->create([
                 'name' => 'Test User',
                 'email' => 'test@example.com',
                 'phone' => null,
                 'password' => bcrypt('password'),
-                'is_admin' => true,
+                'is_admin' => false,
             ]);
         }
 
