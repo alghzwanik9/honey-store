@@ -6,6 +6,7 @@ use App\Mail\InvoiceMail;
 use App\Models\Order;
 use App\Services\WhatsAppOrderFormatter;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 
 class OrderController extends Controller
@@ -57,7 +58,9 @@ class OrderController extends Controller
 
             return back()->with('success', 'تم إرسال الفاتورة إلى بريدك الإلكتروني بنجاح (قد يستغرق بضع دقائق).');
         } catch (\Exception $e) {
-            return back()->with('error', 'حدث خطأ أثناء إرسال البريد الإلكتروني: '.$e->getMessage());
+            Log::error('Invoice email failed: '.$e->getMessage(), ['order_id' => $order->id]);
+
+            return back()->with('error', 'تعذر إرسال الفاتورة عبر البريد الإلكتروني حالياً. يرجى المحاولة مرة أخرى لاحقاً.');
         }
     }
 }

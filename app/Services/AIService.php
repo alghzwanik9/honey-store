@@ -81,7 +81,7 @@ class AIService
         } catch (\Exception $e) {
             Log::error('AI Error: '.$e->getMessage());
 
-            return 'عذراً، حدث خطأ تقني: '.$e->getMessage();
+            return 'عذراً، تعذر الاتصال بالمساعد الذكي حالياً. يرجى المحاولة بعد قليل.';
         }
     }
 

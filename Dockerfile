@@ -12,6 +12,7 @@ RUN apt-get update && apt-get install -y \
     libzip-dev \
     libicu-dev \
     nginx \
+    supervisor \
     nodejs \
     npm \
     jpegoptim \
@@ -30,17 +31,14 @@ RUN docker-php-ext-install pdo_mysql mbstring exif pcntl bcmath gd zip calendar
 RUN docker-php-ext-configure intl \
     && docker-php-ext-install intl
 
-# Get latest Composer and pnpm
-COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
+# Get Composer 2 and pnpm
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 RUN npm install -g pnpm@12.6.0
 
 # Set working directory
 WORKDIR /var/www
 
-# Copy existing application directory contents
-COPY . /var/www
-
-# Copy existing application directory permissions
+# Copy existing application directory contents with www-data ownership
 COPY --chown=www-data:www-data . /var/www
 
 # Install composer dependencies
@@ -49,8 +47,10 @@ RUN composer install --no-interaction --optimize-autoloader --no-dev
 # Install JS dependencies with pnpm & Build Assets
 RUN pnpm install --frozen-lockfile && pnpm run build
 
-# Nginx Configuration
+# PHP, Nginx & Supervisor Configuration
+COPY .docker/php.ini /usr/local/etc/php/conf.d/custom.ini
 COPY .docker/nginx.conf /etc/nginx/sites-available/default
+COPY .docker/supervisord.conf /etc/supervisor/conf.d/supervisord.conf
 
 # Create startup script
 COPY start.sh /usr/local/bin/start.sh

@@ -14,7 +14,7 @@ php artisan migrate --force
 
 # Link Storage
 echo "Linking Storage..."
-php artisan storage:link
+php artisan storage:link || true
 
 # Clear and Cache Config
 echo "Caching Configuration..."
@@ -22,14 +22,6 @@ php artisan config:cache
 php artisan route:cache
 php artisan view:cache
 
-# Start PHP-FPM in background
-echo "Starting PHP-FPM..."
-php-fpm -D
-
-# Start Queue Worker in background
-echo "Starting Queue Worker..."
-php artisan queue:work --verbose --tries=3 --timeout=90 &
-
-# Start Nginx in foreground
-echo "Starting Nginx..."
-nginx -g "daemon off;"
+# Start php-fpm, nginx, queue worker, and scheduler via Supervisor
+echo "Starting Supervisor..."
+exec /usr/bin/supervisord -c /etc/supervisor/conf.d/supervisord.conf
