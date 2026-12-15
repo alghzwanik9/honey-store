@@ -41,8 +41,9 @@ WORKDIR /var/www
 # Copy existing application directory contents with www-data ownership
 COPY --chown=www-data:www-data . /var/www
 
-# Install composer dependencies
-RUN composer install --no-interaction --optimize-autoloader --no-dev
+# Install composer dependencies and publish Filament assets
+RUN composer install --no-interaction --optimize-autoloader --no-dev \
+    && php artisan filament:assets
 
 # Install JS dependencies with pnpm & Build Assets
 RUN pnpm install --frozen-lockfile && pnpm run build

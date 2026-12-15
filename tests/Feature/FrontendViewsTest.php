@@ -365,7 +365,7 @@ class FrontendViewsTest extends TestCase
 
     public function test_invoice_view_renders_guest_customer_name_safely_and_order_controller_eager_loads(): void
     {
-        $admin = User::factory()->create(['is_admin' => true]);
+        $admin = User::factory()->admin()->create();
         $category = Category::create(['name' => 'سدر', 'slug' => 'sidr']);
         $product = Product::create([
             'name' => 'عسل سدر فاتورة',

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\AdminRedirect;
+use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -31,6 +32,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'admin.redirect' => AdminRedirect::class,
         ]);
+
+        $middleware->appendToGroup('web', SecurityHeaders::class);
 
         $middleware->prependToPriorityList(
             AuthenticatesRequests::class,

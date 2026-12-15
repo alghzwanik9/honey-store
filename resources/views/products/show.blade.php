@@ -118,7 +118,7 @@
                             <h3 class="text-lg font-bold text-brand-navy m-0 leading-relaxed">عن هذا المنتج</h3>
                             <div class="flex-grow h-px bg-brand-gold/20"></div>
                         </div>
-                        {!! strip_tags($product->description ?? '', '<p><br><strong><em><ul><ol><li><h3><h4>') !!}
+                        {!! str($product->description ?? '')->sanitizeHtml() !!}
                     </div>
 
                     {{-- Features Grid --}}

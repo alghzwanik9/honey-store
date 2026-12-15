@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\User;
 use Filament\Auth\Notifications\ResetPassword;
 use Filament\Auth\Pages\PasswordReset\RequestPasswordReset;
+use Illuminate\Database\Eloquent\MassAssignmentException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
@@ -21,7 +22,7 @@ class AdminSecurityTest extends TestCase
 
     public function test_non_admin_user_is_redirected_from_admin_panel(): void
     {
-        $user = User::factory()->create(['is_admin' => false]);
+        $user = User::factory()->create();
 
         $this->actingAs($user)
             ->get('/admin')
@@ -32,7 +33,6 @@ class AdminSecurityTest extends TestCase
     {
         $user = User::factory()->create([
             'email' => 'info@riwaa.store',
-            'is_admin' => false,
         ]);
 
         $this->assertFalse($user->canAccessPanel(filament()->getPanel('admin')));
@@ -40,6 +40,20 @@ class AdminSecurityTest extends TestCase
         $this->actingAs($user)
             ->get('/admin')
             ->assertRedirect('/');
+    }
+
+    public function test_is_admin_cannot_be_mass_assigned(): void
+    {
+        $this->assertNotContains('is_admin', (new User)->getFillable());
+
+        $this->expectException(MassAssignmentException::class);
+
+        User::create([
+            'name' => 'Attacker',
+            'email' => 'attacker@example.com',
+            'password' => 'StrongPass123',
+            'is_admin' => true,
+        ]);
     }
 
     public function test_csrf_is_not_disabled_on_admin_or_livewire(): void
@@ -56,12 +70,16 @@ class AdminSecurityTest extends TestCase
 
         $this->get('/admin/login')
             ->assertOk()
-            ->assertSee('/admin/password-reset/request');
+            ->assertSee('/admin/password-reset/request')
+            ->assertSee('password-reveal.js')
+            ->assertSee('isPasswordRevealed', false);
+
+        $this->assertFileExists(public_path('js/filament/forms/components/text-input/password-reveal.js'));
 
         $this->get('/admin/password-reset/request')->assertOk();
 
-        $nonAdmin = User::factory()->create(['is_admin' => false]);
-        $admin = User::factory()->create(['is_admin' => true]);
+        $nonAdmin = User::factory()->create();
+        $admin = User::factory()->admin()->create();
 
         Livewire::test(RequestPasswordReset::class)
             ->fillForm(['email' => $nonAdmin->email])
@@ -79,5 +97,29 @@ class AdminSecurityTest extends TestCase
             $admin,
             ResetPassword::class
         );
+    }
+
+    public function test_security_headers_are_applied_to_responses(): void
+    {
+        $response = $this->get('/');
+
+        $response->assertOk()
+            ->assertHeader('X-Frame-Options', 'SAMEORIGIN')
+            ->assertHeader('X-Content-Type-Options', 'nosniff')
+            ->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
+            ->assertHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(self), payment=()')
+            ->assertHeader('X-Permitted-Cross-Domain-Policies', 'none');
+    }
+
+    public function test_weak_passwords_are_rejected_on_registration(): void
+    {
+        $this->post('/register', [
+            'name' => 'Weak User',
+            'email' => 'weak@example.com',
+            'password' => 'password',
+            'password_confirmation' => 'password',
+        ])->assertSessionHasErrors('password');
+
+        $this->assertGuest();
     }
 }

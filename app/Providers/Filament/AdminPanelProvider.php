@@ -30,6 +30,7 @@ class AdminPanelProvider extends PanelProvider
             ->path('admin')
             ->login()
             ->passwordReset()
+            ->revealablePasswords()
             ->colors([
                 'primary' => Color::Amber,
             ])

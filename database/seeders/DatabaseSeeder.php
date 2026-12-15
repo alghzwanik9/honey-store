@@ -18,7 +18,6 @@ class DatabaseSeeder extends Seeder
                 'email' => 'test@example.com',
                 'phone' => null,
                 'password' => bcrypt('password'),
-                'is_admin' => false,
             ]);
         }
 

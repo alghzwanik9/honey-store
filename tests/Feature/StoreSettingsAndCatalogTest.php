@@ -48,7 +48,7 @@ class StoreSettingsAndCatalogTest extends TestCase
         $this->assertSame('fallback@riwaa.test', $service->email());
         $this->assertSame('https://tiktok.com/@fallback', $service->tiktokUrl());
 
-        $admin = User::factory()->create(['is_admin' => true]);
+        $admin = User::factory()->admin()->create();
         $this->actingAs($admin);
 
         Livewire::test(ManageStoreSettings::class)
@@ -141,7 +141,7 @@ class StoreSettingsAndCatalogTest extends TestCase
 
     public function test_filament_manage_store_settings_and_orders_pages_render_and_save(): void
     {
-        $admin = User::factory()->create(['is_admin' => true]);
+        $admin = User::factory()->admin()->create();
         $this->actingAs($admin);
 
         Order::create([

@@ -23,9 +23,17 @@ class User extends Authenticatable implements FilamentUser
     protected $fillable = [
         'name',
         'email',
-        'phone', // Add phone
+        'phone',
         'password',
-        'is_admin',
+    ];
+
+    /**
+     * Default attributes for newly instantiated models.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'is_admin' => false,
     ];
 
     /**
