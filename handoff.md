@@ -1,110 +1,87 @@
 # Handoff
 
 ## 1) Goal
-Harden, refactor, and test the **Riwaa Honey (متجر رِواء)** monolithic Laravel 12 e-commerce platform (`PHP 8.2.12`) on branch `refactor/whatsapp-checkout`, pivoting checkout to a clean guest-capable WhatsApp order flow (with online gateways gated behind `ONLINE_PAYMENTS_ENABLED`), unifying UI components, resolving all audit findings, and preparing for Railway production deployment.
+Maintain, harden, and operate the **Riwaa Honey (متجر رِواء)** monolithic Laravel 12 e-commerce platform (`PHP 8.4` in Docker) on branch `main`, running a guest-capable WhatsApp checkout flow (with online payment gateways gated behind `ONLINE_PAYMENTS_ENABLED=false`), Filament v5 admin panel at `/admin`, AI honey assistant via Groq, and Railway production hosting.
 
 ---
 
 ## 2) Current State
-- **Architecture & Branch:** Monolithic Full-Stack Laravel 12 application (`PHP 8.2.12`) on branch `refactor/whatsapp-checkout`, refactored from `acfcd16` across Tasks 1–8. Public/customer routes live in `routes/web.php` using Blade SSR, Tailwind CSS + Alpine.js bundled via Vite (`vite v7.3.1`), and Filament v5 / Livewire at `/admin`.
-- **Verification Status (All Green):**
-  - `php artisan test`: **63 passed** (270 assertions, `0` failures).
-  - `./vendor/bin/pint --test`: **PASS** (142 files, exit code `0`).
-  - `npm run build`: **PASS** (54 modules transformed, outputs `public/build/manifest.json`, `public/build/assets/app-gG71yrOV.css`, `public/build/assets/app-NmDuvWbt.js`).
-  - `php artisan route:list --except-vendor`: **49** application routes verified cleanly; online payment routes (`moyasar`, `tabby`, `tamara`) are gated behind `config('store.online_payments_enabled')` (`false` by default).
-- **Security & Data Integrity:**
-  - CSRF exceptions for `admin/*` and `livewire/*` removed in `bootstrap/app.php`.
-  - Filament `/admin` self-registration (`->registration()`) removed in `app/Providers/Filament/AdminPanelProvider.php`.
-  - Orders schema normalized (`database/migrations/2026_12_09_000000_refactor_orders_for_whatsapp_and_consistency.php`): `orders.user_id` converted to nullable `unsignedBigInteger` for guest checkout, `orders.status` aligned (`pending`, `confirmed`, `processing`, `shipped`, `completed`, `cancelled`), plus `customer_name` support.
-  - `OrderService::createWhatsAppOrder()` enforces `DB::transaction()` with `lockForUpdate()`, authoritative DB pricing (`Product::effectivePrice()`), and atomic stock decrement; `checkout.success` uses signed URLs (`URL::signedRoute`).
-- **Railway Deployment (Paused by User — Billing Blocker):**
-  - Railway CLI (`5.74.0`) installed globally and authenticated as `alghzwanyk7@gmail.com` (workspace `alghzwanik9's Projects`, ID `334fb56e-cf74-4424-b3ed-aa6308cffe70`).
-  - Existing project **`practical-harmony`** (`014622c1-168a-460c-b189-331c19b273f5`, environment `production` `a45df733-0cea-4a65-8a65-3573a88016c7`) contains:
-    - Service `honey-store` (`2d06f219-6b7d-40b3-bb17-511a5db4043a`) — domain `https://honey-store-production.up.railway.app`, 72 environment variables configured, and `honey-store-volume` (`50.69 MB` mounted at `/var/www/storage/app/public`). `APP_NAME` on this service was updated to `Riwaa Honey | متجر رِواء`.
-    - Service `MySQL` (`de1e614e-f9dd-4e93-b8f7-09692081ab2c`) — `mysql-volume` (`158.6 MB` mounted at `/var/lib/mysql`), previous deployment `REMOVED`.
-  - Deployment remains blocked until a paid Railway plan is selected (`Your trial has expired. Please select a plan to continue using Railway.`).
+- **Architecture & Branch:** Monolithic Full-Stack Laravel 12 (`v12.77.0`) application on `main` (latest code commit `d185afc`), using Blade SSR + Tailwind CSS v3 + Alpine.js bundled via Vite 7 (`pnpm`), Filament v5 (`v5.12.5`) / Livewire v4 (`v4.4.12`) at `/admin`, and Docker (`php:8.4-fpm` + Nginx + Supervisor).
+- **Verification Status (All Green as of `d185afc`):**
+  - `php artisan test`: **77 passed** (403 assertions, `0` failures).
+  - `./vendor/bin/pint --test`: **PASS** (146 files, exit code `0`).
+  - `pnpm run build`: **PASS** (outputs `public/build/manifest.json`, `app-DJIgJMHl.css`, `app-dqGDJCo9.js`).
+  - `composer audit --locked`: **0 security vulnerability advisories** (6 abandoned-package notices only, incl. `moyasar/moyasar`, `dragon-code/*`, `laravel-lang/native-*`).
+  - `pnpm audit --prod`: **No known vulnerabilities found**.
+- **Railway Production Deployment (Live & Verified):**
+  - Railway billing plan is **active**. Project **`practical-harmony`** (`014622c1-168a-460c-b189-331c19b273f5`, environment `production` `a45df733-0cea-4a65-8a65-3573a88016c7`) auto-deploys from `origin/main`:
+    - Service `honey-store` (`2d06f219-6b7d-40b3-bb17-511a5db4043a`) — live at `https://honey-store-production.up.railway.app` with volume `honey-store-volume` (`/var/www/storage/app/public`).
+    - Service `MySQL` (`de1e614e-f9dd-4e93-b8f7-09692081ab2c`) — online with `mysql-volume` (`/var/lib/mysql`).
+  - Live HTTP verification on `https://honey-store-production.up.railway.app` confirmed:
+    - `/`, `/up`, `/cart`, `/sitemap.xml`, `/privacy-policy`, `/admin/login` return `200`; `/admin` returns `302` to `/admin/login`; `/.env` returns `403`; unknown routes return clean `404` (`APP_DEBUG=false`, zero stack trace leaks).
+    - Filament asset `/js/filament/forms/components/text-input/password-reveal.js?v=5.12.5.0` returns `200`.
+    - Security headers active (`Strict-Transport-Security`, `Permissions-Policy`, `X-Frame-Options: SAMEORIGIN`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Powered-By` hidden) and session cookies set `secure; httponly; samesite=lax`.
+- **Production Database Admin State (Verified via Railway Query UI):**
+  - Default `admin@admin.com` account was deleted (`1 row affected`).
+  - `users` table has 3 rows: `alghzwanyk7@gmail.com` (`is_admin = 1`), `alghzwanyk6@gmail.com` (`is_admin = 0`), `asii70.k@gmail.com` (`is_admin = 0`).
+  - Note: Previous code had a hardcoded typo `alghzwany7@gmail.com` (missing `k`); email-whitelist bypasses were completely removed.
 
 ---
 
-## 3) Active Files
-- **Core Routing, Bootstrap & Config:**
-  - `routes/web.php`, `routes/auth.php`, `bootstrap/app.php`
-  - `config/store.php`, `.env.example`
+## 3) Active Files (Updated / Security-Hardened)
+- **Routing, Bootstrap & Config:**
+  - `routes/web.php`, `routes/auth.php`, `routes/console.php`, `bootstrap/app.php`
+  - `config/store.php`, `config/database.php`, `config/session.php`, `.env.example`
   - `app/Providers/AppServiceProvider.php`, `app/Providers/Filament/AdminPanelProvider.php`
-- **Controllers, Requests & Services:**
-  - `app/Http/Controllers/HomeController.php`, `app/Http/Controllers/ProductController.php`, `app/Http/Controllers/SitemapController.php`
-  - `app/Http/Controllers/CartController.php`, `app/Http/Controllers/CheckoutController.php`, `app/Http/Controllers/OrderController.php`
-  - `app/Http/Requests/AddToCartRequest.php`, `app/Http/Requests/RemoveFromCartRequest.php`, `app/Http/Requests/StoreOrderRequest.php`
-  - `app/Services/CartService.php`, `app/Services/OrderService.php`, `app/Services/WhatsAppOrderFormatter.php`
-  - `app/Services/StoreSettingsService.php`, `app/Services/CatalogService.php`
-- **Models & Migrations:**
-  - `app/Models/Order.php`, `app/Models/Product.php`, `app/Models/Category.php`, `app/Models/Setting.php`, `app/Models/User.php`
-  - `database/migrations/2026_12_09_000000_refactor_orders_for_whatsapp_and_consistency.php`, `database/factories/UserFactory.php`
-- **Filament Admin:**
-  - `app/Filament/Pages/ManageStoreSettings.php`
-  - `app/Filament/Resources/Orders/Schemas/OrderForm.php`, `app/Filament/Resources/Orders/Tables/OrdersTable.php`
-- **Frontend Views & Assets:**
-  - `resources/views/components/layout.blade.php`, `resources/views/components/product-card.blade.php`, `resources/views/components/currency-symbol.blade.php`
-  - `resources/views/home.blade.php`, `resources/views/products/show.blade.php`, `resources/views/layouts/navigation.blade.php`
-  - `resources/views/checkout/index.blade.php`, `resources/views/checkout/success.blade.php`
-  - `resources/views/orders/index.blade.php`, `resources/views/orders/show.blade.php`, `resources/views/privacy-policy.blade.php`
-  - `package.json`, `vite.config.js`
+- **Middleware, Models & Services:**
+  - `app/Http/Middleware/AdminRedirect.php`, `app/Http/Middleware/SecurityHeaders.php`
+  - `app/Models/User.php`, `app/Models/Order.php`, `app/Models/Product.php`, `app/Models/Category.php`, `app/Models/Setting.php`
+  - `app/Services/OrderService.php`, `app/Services/CartService.php`, `app/Services/CatalogService.php`, `app/Services/StoreSettingsService.php`, `app/Services/AIService.php`, `app/Services/WhatsAppOrderFormatter.php`
+- **Controllers & Views:**
+  - `app/Http/Controllers/OrderController.php`, `app/Http/Controllers/CheckoutController.php`, `app/Http/Controllers/CartController.php`, `app/Http/Controllers/ChatController.php`
+  - `resources/views/products/show.blade.php`, `resources/views/components/chat-widget.blade.php`
+- **Database & Docker/Infra:**
+  - `database/migrations/2026_12_14_000000_harden_foreign_keys_and_order_stock_tracking.php`
+  - `database/factories/UserFactory.php`, `database/seeders/DatabaseSeeder.php`
+  - `Dockerfile`, `start.sh`, `.docker/nginx.conf`, `.docker/php.ini`, `.docker/supervisord.conf`, `composer.json`
 - **Tests:**
-  - `tests/Unit/ExampleTest.php`, `tests/Feature/ExampleTest.php`
-  - `tests/Feature/AdminSecurityTest.php`, `tests/Feature/PaymentFeatureFlagTest.php`
-  - `tests/Feature/CartTest.php`, `tests/Feature/WhatsAppCheckoutTest.php`
-  - `tests/Feature/StoreSettingsAndCatalogTest.php`, `tests/Feature/FrontendViewsTest.php`
-  - `tests/Feature/ProfileTest.php`, `tests/Feature/Auth/*`
+  - `tests/Feature/AdminSecurityTest.php`, `tests/Feature/SecurityAndStockIntegrityTest.php`
+  - `tests/Feature/WhatsAppCheckoutTest.php`, `tests/Feature/CartTest.php`, `tests/Feature/FrontendViewsTest.php`, `tests/Feature/StoreSettingsAndCatalogTest.php`, `tests/Feature/PaymentFeatureFlagTest.php`, `tests/Feature/Auth/*`
 
 ---
 
-## 4) Changes Made
-1. **Security Hardening (`7dbb11d`):**
-   - Removed `'admin/*'` and `'livewire/*'` CSRF exemptions from `bootstrap/app.php`.
-   - Removed `->registration()` from `AdminPanelProvider`.
-   - Gated online payment routes (`PaymentController`, `TabbyController`, `TamaraController`) behind `config('store.online_payments_enabled')` (`ONLINE_PAYMENTS_ENABLED=false` default) and added `AdminSecurityTest` + `PaymentFeatureFlagTest`.
-2. **Schema & User Model Consistency (`1439520`):**
-   - Added migration `2026_12_09_000000_refactor_orders_for_whatsapp_and_consistency.php` normalizing `orders.user_id` (`unsignedBigInteger`, nullable), `orders.status`, and `customer_name`.
-   - Aligned `UserFactory` and `RegisteredUserController` with `User::$phone` under strict Eloquent mode.
-3. **Cached Store Settings & Catalog Services (`6b55876`):**
-   - Added `StoreSettingsService` and `CatalogService` with cache invalidation on `Setting`, `Category`, and `Product` model events, removing per-view uncached queries from `AppServiceProvider` and `layout.blade.php`.
-   - Extended `ManageStoreSettings` Filament page with WhatsApp and store contact fields.
-4. **Cart Service & Validation (`207e59d`):**
-   - Extracted `CartService`, `AddToCartRequest`, and `RemoveFromCartRequest` with cumulative stock validation, active-product checks, and sale-price support.
-5. **Guest-Capable WhatsApp Checkout (`48b5340`):**
-   - Implemented `OrderService`, `WhatsAppOrderFormatter`, and `StoreOrderRequest` with atomic stock checks (`lockForUpdate`), authoritative DB pricing, signed confirmation URLs (`checkout.success`), and updated Filament order forms/tables.
-6. **Controller Extraction & Test Recovery (`ddb6eff`):**
-   - Extracted `HomeController`, `ProductController`, and `SitemapController`.
-   - Replaced legacy `MoyasarPaymentTest` with `WhatsAppCheckoutTest` and aligned `ExampleTest`, `AuthenticationTest`, `RegistrationTest`, `ProfileTest`, `CartTest`, and `StoreSettingsAndCatalogTest`.
-7. **Unified UI & Frontend Fixes (`c28bf71`):**
-   - Extracted reusable `resources/views/components/product-card.blade.php` for home and related products.
-   - Fixed cart drawer delete form (`@method('DELETE')` + hidden `id`), removed `!text-black` override in `currency-symbol.blade.php`, removed `#` placeholder navigation links, bound store settings in footer/privacy policy, and implemented WhatsApp checkout & success views.
-   - Cleaned up `package.json` Tailwind version overlap.
-8. **Root Cleanup, Pint Formatting & Verification (Current Commit):**
-   - Removed 8 obsolete legacy root/backup files (`check_tables.php`, `create_admin_user.php`, `create_db.php`, `restore_data.php`, `read_old_data.php`, `read_old_data_v2.php`, `composer_log.txt`, `routes/web_backup.php`).
-   - Formatted PHP codebase with `./vendor/bin/pint` and verified `./vendor/bin/pint --test` exits `0` across 142 files.
+## 4) Changes Made (Since `3fabcbf`)
+1. **Security Updates, PHP 8.4 & Admin Auth Fix (`505b801`):**
+   - Updated Composer dependencies (`laravel/framework` `12.56.0 -> 12.77.0`, `filament/filament` `5.5.2 -> 5.12.5`, `livewire/livewire` `4.2.4 -> 4.4.12`, `dompdf/dompdf` `3.1.5 -> 3.1.6`, `guzzlehttp/guzzle`, `league/commonmark`, `symfony/*`), resolving all 147 prior security advisories.
+   - Upgraded `Dockerfile` base image from `php:8.2-fpm` to `php:8.4-fpm` (PHP 8.2 EOL is 2026-12-31).
+   - Removed the hardcoded email whitelist (`alghzwany7@gmail.com`, `info@riwaa.store`) from `User::canAccessPanel()` and `AdminRedirect::handle()`, enforcing `is_admin === true` exclusively.
+2. **Rate Limiting, Stock Lifecycle, FK Integrity & Supervisor (`03b665e`, merged in `73aac03`):**
+   - Added named rate limiters in `AppServiceProvider` & `routes/web.php`: `chat` (10/min JSON 429), `checkout` (5/min), `cart` (30/min); updated `chat-widget.blade.php` to send `Accept: application/json` and handle `429`/error states cleanly.
+   - Sanitized error responses in `AIService::askAssistant()` and `OrderController::emailInvoice()` (logged internally, generic Arabic messages shown to users).
+   - Added atomic `stock_restored` tracking on `orders`, `OrderService::restoreStockForCancelledOrder()`, `OrderService::deductStockForReactivatedOrder()` (with rollback if insufficient stock), `Order::booted()` status hooks, and hourly `orders:expire-pending` scheduler (`PENDING_WHATSAPP_EXPIRY_HOURS=48`).
+   - Added migration `2026_12_14_000000_harden_foreign_keys_and_order_stock_tracking.php`: `orders.stock_restored`, `orders.user_id` FK (`nullOnDelete` after orphan cleanup), and switched `products.category_id` & `order_items.product_id` FKs from `cascadeOnDelete` to `restrictOnDelete`.
+   - Guarded `DatabaseSeeder` against running test-user creation in production and removed `is_admin => true`.
+   - Hardened hosting stack: `.docker/php.ini` (`20M` upload / `25M` post / `expose_php = Off`), `.docker/nginx.conf` (`client_max_body_size 20M`, `gzip`, `fastcgi_hide_header X-Powered-By`, `Referrer-Policy`), and `.docker/supervisord.conf` managing `php-fpm`, `nginx`, `queue:work`, and `schedule:work`.
+3. **Filament Admin Password Reset (`92804e5`):**
+   - Enabled `->passwordReset()` in `AdminPanelProvider` so `/admin/login` includes `/admin/password-reset/request`, restricted by Filament to `canAccessPanel()` users (`is_admin === true`).
+4. **Backend Hardening & Password Reveal Asset Fix (`d185afc`):**
+   - Published Filament 5.12.5 assets (`php artisan filament:assets`) fixing missing `password-reveal.js` (`404 -> 200`), enabled `->revealablePasswords()` in `AdminPanelProvider`, and automated `filament:assets` in `composer.json` (`post-autoload-dump`) and `Dockerfile`.
+   - Removed `'is_admin'` from `User::$fillable` (added `$attributes = ['is_admin' => false]` and `UserFactory::admin()`).
+   - Hardened `Password::defaults()` (`min(10)->mixedCase()->numbers()`), throttled `register` (5/min), `login` (10/min IP + 5-attempt lockout), and `password-reset` (5/min), added auth audit logging (`Failed`, `Lockout`, admin `Login`), added global `SecurityHeaders` middleware (HSTS, `Permissions-Policy`, `X-Permitted-Cross-Domain-Policies`, etc.), and replaced `strip_tags()` with `str()->sanitizeHtml()` in `resources/views/products/show.blade.php`.
 
 ---
 
 ## 5) Failed Attempts -> Resolved
-- **Audit Test Failures (5 failures in prior baseline):**
-  - `ExampleTest` (`no such table: categories`) -> Resolved with `RefreshDatabase` and controller extraction.
-  - `AuthenticationTest` & `RegistrationTest` (redirect mismatch `/dashboard` vs `/`) -> Resolved in test assertions aligned with app redirect behavior.
-  - `ProfileTest` (`MissingAttributeException` on `User::$phone` under `Model::shouldBeStrict()`) -> Resolved in `UserFactory` and `RegisteredUserController`.
-  - `MoyasarPaymentTest` (legacy simulation expectations & validation failure) -> Replaced with `PaymentFeatureFlagTest` and `WhatsAppCheckoutTest`.
-- **Code Style Drift (`./vendor/bin/pint --test` exit `1`):**
-  - Resolved by running `./vendor/bin/pint` across the codebase (`61 style issues fixed`, now `PASS` across 142 files).
-- **Railway Redeploy / Upload (Still Blocked by Billing):**
-  - `railway redeploy` on `MySQL` (`No deployment found for service`) and `railway up` on `honey-store` both failed with `Your trial has expired. Please select a plan to continue using Railway.`
+- **Docker Build Inside Sandbox VM (`curl error 60`):** `php:8.4-fpm` apt/extension compilation succeeded, while `composer install` inside Docker hit sandbox proxy SSL inspection inside the container (`unable to get local issuer certificate`); Railway builds succeeded directly from `main`.
+- **Missing Filament `password-reveal.js` (`404`):** `public/js/filament/` held stale 5.5.2 assets after Composer updated Filament to 5.12.5 -> fixed by running `php artisan filament:assets` and wiring it into `composer.json` and `Dockerfile`.
+- **Strict Eloquent `MissingAttributeException` on `User::$is_admin`:** Removing `is_admin` from `$fillable` left newly created `User` models without hydrated `is_admin` -> fixed with `protected $attributes = ['is_admin' => false]` on `User` and `UserFactory::admin()`.
 
 ---
 
-## 6) Next Steps
-1. **Merge Branch:** Merge `refactor/whatsapp-checkout` into `main` when ready for release.
-2. **Deploy on Railway (once billing is active):**
-   - Activate a paid plan in Railway Billing: `https://railway.com/workspace/billing` (project `https://railway.com/project/014622c1-168a-460c-b189-331c19b273f5`).
-   - Start/redeploy the `MySQL` service (`de1e614e-f9dd-4e93-b8f7-09692081ab2c`) in `practical-harmony` (`production` `a45df733-0cea-4a65-8a65-3573a88016c7`) so the `158.6 MB` DB volume is online.
-   - Configure `STORE_WHATSAPP_NUMBER` (and verify `ONLINE_PAYMENTS_ENABLED=false`) on service `honey-store` (`2d06f219-6b7d-40b3-bb17-511a5db4043a`), then deploy via:
-     `railway up -p 014622c1-168a-460c-b189-331c19b273f5 -e a45df733-0cea-4a65-8a65-3573a88016c7 -s 2d06f219-6b7d-40b3-bb17-511a5db4043a --detach --json`
-   - Confirm `php artisan migrate --force` applies `2026_12_09_000000_refactor_orders_for_whatsapp_and_consistency` cleanly on production, clear caches (`php artisan optimize:clear`), and verify store WhatsApp/contact settings in `/admin/manage-store-settings`.
-   - Update `public/robots.txt` and Railway `APP_URL` if moving from `honey-store-production.up.railway.app` to `https://riwaa.store`.
+## 6) Next Steps (Optional / User Verification)
+1. **Confirm Admin Login & Store Settings:** Log in once at `https://honey-store-production.up.railway.app/admin/login` as `alghzwanyk7@gmail.com` (using `/admin/password-reset/request` if needed) and verify WhatsApp/contact details in `/admin/manage-store-settings`.
+2. **Domain Cutover (When Ready for `riwaa.store`):** Update `APP_URL` in Railway `honey-store` Variables and `public/robots.txt` sitemap URL from `honey-store-production.up.railway.app` to `https://riwaa.store`.
+3. **Optional Cleanup / Further Hardening:**
+   - Remove legacy root SQL files (`db_setup.sql`, `create_sessions.sql`) if no longer needed.
+   - Optionally make Filament panel path configurable via `ADMIN_PATH` env var or enable Filament App/Email MFA.
+   - If the user has a local copy on their personal computer, run `git pull origin main` to sync.
