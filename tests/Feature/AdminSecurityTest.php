@@ -3,7 +3,11 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use Filament\Auth\Notifications\ResetPassword;
+use Filament\Auth\Pages\PasswordReset\RequestPasswordReset;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 class AdminSecurityTest extends TestCase
@@ -44,5 +48,36 @@ class AdminSecurityTest extends TestCase
 
         $this->assertStringNotContainsString("'admin/*'", $bootstrap);
         $this->assertStringNotContainsString("'livewire/*'", $bootstrap);
+    }
+
+    public function test_admin_login_includes_password_reset_for_admins_only(): void
+    {
+        Notification::fake();
+
+        $this->get('/admin/login')
+            ->assertOk()
+            ->assertSee('/admin/password-reset/request');
+
+        $this->get('/admin/password-reset/request')->assertOk();
+
+        $nonAdmin = User::factory()->create(['is_admin' => false]);
+        $admin = User::factory()->create(['is_admin' => true]);
+
+        Livewire::test(RequestPasswordReset::class)
+            ->fillForm(['email' => $nonAdmin->email])
+            ->call('request')
+            ->assertHasNoFormErrors();
+
+        Notification::assertNothingSentTo($nonAdmin);
+
+        Livewire::test(RequestPasswordReset::class)
+            ->fillForm(['email' => $admin->email])
+            ->call('request')
+            ->assertHasNoFormErrors();
+
+        Notification::assertSentTo(
+            $admin,
+            ResetPassword::class
+        );
     }
 }
