@@ -122,4 +122,20 @@ class AdminSecurityTest extends TestCase
 
         $this->assertGuest();
     }
+
+    public function test_livewire_script_route_serves_js_and_nginx_falls_back_to_laravel(): void
+    {
+        $html = $this->get('/admin/login')->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('#src="[^"]*(/livewire-[a-z0-9]+/livewire(?:\.min)?\.js)[^"]*"#i', $html);
+        preg_match('#src="[^"]*(/livewire-[a-z0-9]+/livewire(?:\.min)?\.js)[^"]*"#i', $html, $matches);
+        $scriptPath = $matches[1] ?? '';
+        $this->assertNotSame('', $scriptPath);
+
+        $this->get($scriptPath)->assertOk();
+
+        $nginxConf = file_get_contents(base_path('.docker/nginx.conf'));
+        $this->assertIsString($nginxConf);
+        $this->assertStringContainsString('try_files $uri /index.php?$query_string;', $nginxConf);
+    }
 }

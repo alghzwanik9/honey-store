@@ -70,4 +70,17 @@ class PasswordResetTest extends TestCase
             return true;
         });
     }
+
+    public function test_login_and_password_reset_pages_include_accessible_password_reveal(): void
+    {
+        $this->get('/login')
+            ->assertOk()
+            ->assertSee('aria-pressed="false"', false)
+            ->assertSee('إظهار كلمة المرور');
+
+        $this->get('/reset-password/sample-token')
+            ->assertOk()
+            ->assertSee('إعادة تعيين كلمة المرور')
+            ->assertSee('aria-pressed="false"', false);
+    }
 }
