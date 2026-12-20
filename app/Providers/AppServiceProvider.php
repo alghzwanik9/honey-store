@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Mail\Transports\BrevoTransport;
 use App\Models\User;
 use App\Services\CatalogService;
 use App\Services\StoreSettingsService;
@@ -13,6 +14,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
@@ -98,6 +100,13 @@ class AppServiceProvider extends ServiceProvider
                     'ip' => request()->ip(),
                 ]);
             }
+        });
+
+        Mail::extend('brevo', function (array $config = []) {
+            return new BrevoTransport(
+                apiKey: (string) ($config['key'] ?? config('services.brevo.key', '')),
+                endpoint: (string) ($config['endpoint'] ?? config('services.brevo.endpoint', 'https://api.brevo.com/v3/smtp/email')),
+            );
         });
 
         View::composer(['components.layout', 'layouts.navigation', 'privacy-policy'], function ($view) {
