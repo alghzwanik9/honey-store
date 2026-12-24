@@ -2,15 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Order;
+use App\Models\OrderItem;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class CheckoutController extends Controller
 {
-    /**
-     * Show the checkout page.
-     * This route is protected by 'auth' middleware, so guests
-     * will be redirected to login automatically, then back here.
-     */
     public function index()
     {
         $cart = session()->get('cart', []);
@@ -19,10 +17,7 @@ class CheckoutController extends Controller
             return redirect()->route('cart.index')->with('error', 'السلة فارغة!');
         }
 
-        $total = 0;
-        foreach ($cart as $item) {
-            $total += $item['price'] * $item['quantity'];
-        }
+        $total = array_reduce($cart, fn($carry, $item) => $carry + ($item['price'] * $item['quantity']), 0);
 
         return view('checkout.index', compact('cart', 'total'));
     }
@@ -34,7 +29,6 @@ class CheckoutController extends Controller
             'city' => 'required|string|max:100',
             'customer_phone' => 'required|string|max:20',
             'postal_code' => 'nullable|string|max:20',
-            'payment_method' => 'required|in:cod,card,tamara,tabby',
             'latitude' => 'nullable|numeric|between:-90,90',
             'longitude' => 'nullable|numeric|between:-180,180',
         ]);
@@ -45,49 +39,49 @@ class CheckoutController extends Controller
             return redirect()->route('cart.index')->with('error', 'السلة فارغة!');
         }
 
-        $total = 0;
-        foreach ($cart as $item) {
-            $total += $item['price'] * $item['quantity'];
-        }
+        $total = array_reduce($cart, fn($carry, $item) => $carry + ($item['price'] * $item['quantity']), 0);
 
-        // Create Order
-        $order = \App\Models\Order::create([
-            'customer_name' => auth()->user()->name,
-            'customer_phone' => $validated['customer_phone'],
-            'user_id' => auth()->id(),
-            'total_amount' => $total,
-            'status' => 'pending',
-            'address' => $validated['address'],
-            'city' => $validated['city'],
-            'postal_code' => $validated['postal_code'],
-            'payment_method' => $validated['payment_method'],
-            'payment_status' => 'pending',
-            'latitude' => $validated['latitude'] ?? null,
-            'longitude' => $validated['longitude'] ?? null,
-        ]);
-
-        // Create Order Items
-        foreach ($cart as $id => $details) {
-            \App\Models\OrderItem::create([
-                'order_id' => $order->id,
-                'product_id' => $id,
-                'quantity' => $details['quantity'],
-                'price' => $details['price'],
+        $order = DB::transaction(function () use ($validated, $cart, $total) {
+            $order = Order::create([
+                'customer_name' => auth()->user()->name,
+                'customer_phone' => $validated['customer_phone'],
+                'user_id' => auth()->id(),
+                'total_amount' => $total,
+                'status' => 'pending',
+                'address' => $validated['address'],
+                'city' => $validated['city'],
+                'postal_code' => $validated['postal_code'] ?? null,
+                'payment_method' => 'whatsapp',
+                'payment_status' => 'pending',
+                'latitude' => $validated['latitude'] ?? null,
+                'longitude' => $validated['longitude'] ?? null,
             ]);
-        }
 
-        // Redirect based on payment method
-        if ($order->payment_method === 'card') {
-            return redirect()->route('checkout.payment', $order->id);
-        }
+            foreach ($cart as $id => $details) {
+                OrderItem::create([
+                    'order_id' => $order->id,
+                    'product_id' => $id,
+                    'quantity' => $details['quantity'],
+                    'price' => $details['price'],
+                ]);
+            }
 
-        if (in_array($order->payment_method, ['tamara', 'tabby'])) {
-            return redirect()->route('checkout.bnpl', $order->id);
-        }
+            return $order;
+        });
 
-        // For COD, we can clear the cart immediately
         session()->forget('cart');
 
         return redirect()->route('checkout.success', $order->id);
+    }
+
+    public function success(Order $order)
+    {
+        if ((int) $order->user_id !== auth()->id()) {
+            abort(403);
+        }
+
+        $order->load('items.product');
+
+        return view('checkout.success', compact('order'));
     }
 }

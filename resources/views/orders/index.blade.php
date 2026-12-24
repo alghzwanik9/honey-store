@@ -1,108 +1,120 @@
-<x-app-layout>
+<x-app-layout title="طلباتي">
     <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-            {{ __('طلباتي') }}
-        </h2>
+        <div class="flex items-center justify-between gap-4">
+            <h1 class="font-bold text-xl sm:text-2xl text-brand-navy">طلباتي</h1>
+            <a href="/" class="text-sm font-medium text-brand-gold-text hover:text-brand-navy transition-colors">
+                العودة للمتجر
+            </a>
+        </div>
     </x-slot>
 
-    <div class="py-12">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
-            <div class="bg-brand-cream-light overflow-hidden shadow-2xl sm:rounded-3xl border border-brand-gold/10">
-                <div class="p-8 text-brand-navy" dir="rtl">
-                    @if(session('success'))
-                        <div class="mb-4 bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded relative" role="alert">
-                            <span class="block sm:inline">{{ session('success') }}</span>
-                        </div>
-                    @endif
-                    @if(session('error'))
-                        <div class="mb-4 bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative" role="alert">
-                            <span class="block sm:inline">{{ session('error') }}</span>
-                        </div>
-                    @endif
-                    @if($orders->count() > 0)
-                        <div class="overflow-x-auto rounded-2xl border border-brand-gold/10 shadow-sm">
-                            <table class="w-full text-sm text-right text-gray-600 whitespace-nowrap min-w-max">
-                                <thead class="text-xs text-brand-gold uppercase bg-brand-navy">
+    <div class="py-8 sm:py-10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8" dir="rtl">
+            @if (session('success'))
+                <div role="status" class="alert-pastel-success mb-6">{{ session('success') }}</div>
+            @endif
+            @if (session('error'))
+                <div role="alert" class="alert-pastel-error mb-6">{{ session('error') }}</div>
+            @endif
+
+            @if ($orders->count() > 0)
+                <div class="surface-card overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="data-table w-full text-sm text-start text-slate-700 whitespace-nowrap">
+                            <thead class="text-xs font-semibold text-slate-600 bg-slate-50 border-b border-slate-200/80">
+                                <tr>
+                                    <th scope="col" class="text-start">رقم الطلب</th>
+                                    <th scope="col" class="text-start">التاريخ</th>
+                                    <th scope="col" class="text-start">الإجمالي</th>
+                                    <th scope="col" class="text-start">حالة الدفع</th>
+                                    <th scope="col" class="text-start">حالة الطلب</th>
+                                    <th scope="col" class="text-start">إجراءات</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach ($orders as $order)
                                     <tr>
-                                        <th scope="col" class="px-6 py-3 rounded-r-lg">رقم الطلب</th>
-                                        <th scope="col" class="px-6 py-3">التاريخ</th>
-                                        <th scope="col" class="px-6 py-3">الإجمالي</th>
-                                        <th scope="col" class="px-6 py-3">حالة الدفع</th>
-                                        <th scope="col" class="px-6 py-3">حالة الطلب</th>
-                                        <th scope="col" class="px-6 py-3 rounded-l-lg">إجراءات</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @foreach($orders as $order)
-                                        <tr class="bg-brand-cream-light border-b border-brand-gold/5 hover:bg-brand-beige/30 transition-colors">
-                                            <th scope="row" class="px-6 py-5 font-black text-brand-navy whitespace-nowrap">
-                                                #{{ $order->id }}
-                                            </th>
-                                            <td class="px-6 py-4">
-                                                {{ $order->created_at->format('Y-m-d') }}
-                                            </td>
-                                            <td class="px-6 py-5 font-black text-brand-navy">
-                                                <div class="flex items-center gap-1">
-                                                    {{ number_format($order->total_amount) }} 
-                                                    <x-currency-symbol class="text-brand-gold/70" />
-                                                </div>
-                                            </td>
-                                            <td class="px-6 py-4">
-                                                @if($order->payment_status == 'paid')
-                                                    <span class="bg-green-100 text-green-800 text-xs font-medium mr-2 px-2.5 py-0.5 rounded border border-green-400">مدفوع</span>
-                                                @else
-                                                    <span class="bg-yellow-100 text-yellow-800 text-xs font-medium mr-2 px-2.5 py-0.5 rounded border border-yellow-300">غير مدفوع</span>
-                                                @endif
-                                            </td>
-                                             <td class="px-6 py-5">
-                                                <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-brand-navy/5 text-brand-navy border border-brand-navy/10">
-                                                    {{ $order->status == 'pending' ? 'جاري التحضير' : ($order->status == 'shipped' ? 'تم الشحن' : $order->status) }}
+                                        <th scope="row" class="font-semibold text-brand-navy text-start">
+                                            <span dir="ltr" class="inline-block whitespace-nowrap font-mono">#{{ $order->id }}</span>
+                                        </th>
+                                        <td class="text-slate-600">
+                                            <span dir="ltr" class="inline-block whitespace-nowrap font-mono text-xs">{{ $order->created_at->format('Y-m-d') }}</span>
+                                        </td>
+                                        <td class="font-semibold text-brand-navy">
+                                            <span class="inline-flex items-center gap-1">
+                                                <span dir="ltr" class="inline-block whitespace-nowrap font-mono">{{ number_format($order->total_amount) }}</span>
+                                                <x-currency-symbol class="text-slate-600 text-xs" />
+                                            </span>
+                                        </td>
+                                        <td>
+                                            @if ($order->payment_status == 'paid')
+                                                <span class="badge-soft-success">مدفوع</span>
+                                            @else
+                                                <span class="badge-soft-warning">بانتظار الدفع</span>
+                                            @endif
+                                        </td>
+                                        <td>
+                                            @if ($order->status == 'cancelled')
+                                                <span class="badge-soft-danger">ملغي</span>
+                                            @elseif ($order->status == 'completed')
+                                                <span class="badge-soft-success">مكتمل</span>
+                                            @else
+                                                <span class="badge-soft-neutral">
+                                                    {{ $order->status == 'shipped' ? 'تم الشحن' : 'جاري التحضير' }}
                                                 </span>
-                                            </td>
-                                            <td class="px-6 py-4 flex gap-3 text-center">
-                                                @if($order->payment_status != 'paid')
-                                                    @if(in_array($order->payment_method, ['tamara', 'tabby']))
-                                                        <a href="{{ route('checkout.bnpl', $order) }}" class="font-medium text-blue-600 hover:underline">إتمام الدفع ({{ $order->payment_method == 'tamara' ? 'تمارا' : 'تابي' }})</a>
-                                                    @else
-                                                        <a href="{{ route('checkout.payment', $order) }}" class="font-medium text-blue-600 hover:underline">إتمام الدفع</a>
-                                                    @endif
-                                                @else
-                                                    <div class="flex flex-col gap-2">
-                                                        <a href="{{ route('orders.show', $order) }}" class="font-medium text-green-600 hover:underline">عرض التفاصيل</a>
-                                                        
-                                                        <div class="flex gap-2 text-xs">
-                                                            <a href="{{ route('orders.invoice', $order) }}" class="flex items-center gap-1 text-brand-gold hover:text-brand-navy border border-brand-gold/30 hover:bg-brand-gold px-2 py-1 rounded transition-all" title="تحميل الفاتورة">
-                                                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
-                                                                تحميل
-                                                            </a>
-                                                            
-                                                            <form action="{{ route('orders.email_invoice', $order) }}" method="POST" class="inline">
-                                                                @csrf
-                                                                <button type="submit" class="flex items-center gap-1 text-blue-600 hover:text-blue-800 border border-blue-200 px-2 py-1 rounded bg-blue-50" title="إرسال للبريد">
-                                                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>
-                                                                    إرسال
-                                                                </button>
-                                                            </form>
-                                                        </div>
-                                                    </div>
+                                            @endif
+                                        </td>
+                                        <td>
+                                            <div class="flex items-center gap-2">
+                                                <a href="{{ route('orders.show', $order) }}"
+                                                    class="inline-flex items-center min-h-[36px] px-3 rounded-lg bg-white border border-slate-300 text-slate-800 hover:bg-slate-50 text-xs font-medium transition-colors">
+                                                    التفاصيل
+                                                </a>
+
+                                                @if ($order->payment_status != 'paid' && $order->status != 'cancelled')
+                                                    <a href="{{ $order->whatsappUrl($storeWhatsappNumber ?? null) }}" target="_blank" rel="noopener noreferrer"
+                                                        class="inline-flex items-center gap-1.5 min-h-[36px] px-3 rounded-lg bg-emerald-700 text-white hover:bg-emerald-800 text-xs font-medium transition-colors">
+                                                        <span>تأكيد عبر واتساب</span>
+                                                    </a>
+                                                @elseif ($order->payment_status == 'paid')
+                                                    <a href="{{ route('orders.invoice', $order) }}"
+                                                        class="inline-flex items-center gap-1 min-h-[36px] px-3 rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 text-xs font-medium transition-colors"
+                                                        title="تحميل الفاتورة">
+                                                        <span>الفاتورة</span>
+                                                    </a>
+                                                    <form action="{{ route('orders.email_invoice', $order) }}" method="POST" class="inline">
+                                                        @csrf
+                                                        <button type="submit"
+                                                            class="inline-flex items-center gap-1 min-h-[36px] px-3 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-medium transition-colors"
+                                                            title="إرسال للبريد">
+                                                            <span>إرسال</span>
+                                                        </button>
+                                                    </form>
                                                 @endif
-                                            </td>
-                                        </tr>
-                                    @endforeach
-                                </tbody>
-                            </table>
-                            <div class="mt-4">
-                                {{ $orders->links() }}
-                            </div>
-                        </div>
-                    @else
-                        <div class="text-center py-8">
-                            <p class="text-gray-500 mb-4">لم تقم بأي طلبات حتى الآن.</p>
-                            <a href="/" class="text-brand-gold hover:text-brand-gold-dark font-black transition-all">تصفح المنتجات وأطلب الآن</a>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+
+                    @if ($orders->hasPages())
+                        <div class="p-4 border-t border-slate-100">
+                            {{ $orders->links() }}
                         </div>
                     @endif
                 </div>
-            </div>
+            @else
+                <div class="surface-card text-center py-16 px-6">
+                    <h2 class="text-lg font-semibold text-brand-navy mb-2">لا توجد طلبات حتى الآن</h2>
+                    <p class="text-sm text-slate-600 mb-6">ابدأ باستكشاف تشكيلة العسل الطبيعي وإتمام أول طلب لك.</p>
+                    <a href="/"
+                        class="inline-flex items-center justify-center min-h-[44px] px-6 bg-brand-navy text-white hover:bg-brand-navy-light font-semibold text-sm rounded-xl transition-colors">
+                        تصفح المنتجات
+                    </a>
+                </div>
+            @endif
         </div>
     </div>
 </x-app-layout>

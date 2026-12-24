@@ -2,18 +2,6 @@
 
 return [
 
-    /*
-    |--------------------------------------------------------------------------
-    | Third Party Services
-    |--------------------------------------------------------------------------
-    |
-    | This file is for storing the credentials for third party services such
-    | as Mailgun, Postmark, AWS and more. This file provides the de facto
-    | location for this type of information, allowing packages to have
-    | a conventional file to locate the various service credentials.
-    |
-    */
-
     'postmark' => [
         'key' => env('POSTMARK_API_KEY'),
     ],
@@ -35,22 +23,8 @@ return [
         ],
     ],
 
-    'moyasar' => [
-        'key' => env('MOYASAR_API_KEY'),
-        'publishable_key' => env('MOYASAR_PUBLISHABLE_API_KEY'),
-    ],
-
-    'tamara' => [
-        'merchant_token' => env('TAMARA_MERCHANT_TOKEN'),
-        'notification_token' => env('TAMARA_NOTIFICATION_TOKEN'),
-        'public_key' => env('TAMARA_PUBLIC_KEY'),
-        'api_url' => env('TAMARA_API_URL', 'https://api-sandbox.tamara.co'),
-    ],
-
-    'tabby' => [
-        'public_key' => env('TABBY_PUBLIC_KEY'),
-        'secret_key' => env('TABBY_SECRET_KEY'),
-        'merchant_code' => env('TABBY_MERCHANT_CODE'),
+    'whatsapp' => [
+        'number' => env('STORE_WHATSAPP_NUMBER', '966500000000'),
     ],
 
 ];

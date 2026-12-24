@@ -1,66 +1,127 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+@plugin "@tailwindcss/forms";
 
-@layer utilities {
-    /* Skeleton Loading */
-    .skeleton {
-        @apply bg-gray-200 rounded animate-pulse;
-    }
+@source "../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php";
+@source "../../storage/framework/views/*.php";
+@source "../views/**/*.blade.php";
 
-    /* Fade in up animation */
-    .animate-fade-in-up {
-        animation: fadeInUp 0.5s ease-out both;
-    }
+@theme {
+    --color-brand-navy: #0f172a;
+    --color-brand-navy-light: #1e293b;
+    --color-brand-gold: #c29b40;
+    --color-brand-gold-light: #e5c16b;
+    --color-brand-gold-dark: #85641a;
+    --color-brand-gold-text: #7a5912;
+    --color-brand-cream: #f8f6f2;
+    --color-brand-cream-light: #ffffff;
+    --color-brand-beige: #f1ede6;
 
-    /* Stagger for product cards */
-    .stagger-1 {
-        animation-delay: 0.05s;
-    }
-    .stagger-2 {
-        animation-delay: 0.1s;
-    }
-    .stagger-3 {
-        animation-delay: 0.15s;
-    }
-    .stagger-4 {
-        animation-delay: 0.2s;
-    }
+    --font-sans: "IBM Plex Sans Arabic", ui-sans-serif, system-ui, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
-    /* Glow effect for CTA buttons */
-    .btn-glow:hover {
-        box-shadow: 0 0 20px rgba(217, 119, 6, 0.4);
+    --shadow-calm: 0 1px 2px 0 rgba(15, 23, 42, 0.04), 0 1px 3px 0 rgba(15, 23, 42, 0.03);
+    --shadow-calm-md: 0 4px 12px -2px rgba(15, 23, 42, 0.06), 0 2px 4px -2px rgba(15, 23, 42, 0.04);
+}
+
+@layer base {
+    html {
+        scroll-behavior: smooth;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
     }
 
-    /* Navbar shrink on scroll */
-    .nav-scrolled {
-        @apply shadow-md;
-        backdrop-filter: blur(8px);
-        background: rgba(255, 255, 255, 0.95) !important;
+    body {
+        font-family: var(--font-sans);
+        line-height: 1.55;
+        text-align: start;
+        background-color: var(--color-brand-cream);
+        color: #1e293b;
     }
 
-    /* Hero gradient text */
-    .text-gradient-gold {
-        background: linear-gradient(135deg, #92400e, #d97706, #f59e0b);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-        background-clip: text;
+    h1, h2, h3, h4 {
+        text-wrap: balance;
     }
 
-    /* Honeycomb pattern background */
-    .bg-honeycomb {
-        background-color: #fffbeb;
-        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='100'%3E%3Cpath d='M28 66L0 50V16L28 0l28 16v34L28 66zm0 66L0 116V82L28 66l28 16v34L28 132z' fill='none' stroke='%23fbbf24' stroke-opacity='0.12' stroke-width='1'/%3E%3C/svg%3E");
+    p {
+        text-wrap: pretty;
+    }
+
+    button:not(:disabled),
+    [role="button"]:not([aria-disabled="true"]) {
+        cursor: pointer;
+    }
+
+    :focus-visible {
+        outline: 2px solid var(--color-brand-gold-dark);
+        outline-offset: 2px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.01ms !important;
+            scroll-behavior: auto !important;
+        }
     }
 }
 
-@keyframes fadeInUp {
-    from {
-        opacity: 0;
-        transform: translateY(20px);
+@layer components {
+    .surface-card {
+        @apply bg-white border border-slate-200/80 rounded-2xl shadow-calm;
     }
-    to {
-        opacity: 1;
-        transform: translateY(0);
+
+    .badge-soft-success {
+        @apply inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-800 border border-emerald-500/20;
+    }
+
+    .badge-soft-warning {
+        @apply inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-500/10 text-amber-900 border border-amber-500/25;
+    }
+
+    .badge-soft-danger {
+        @apply inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-rose-500/10 text-rose-800 border border-rose-500/20;
+    }
+
+    .badge-soft-neutral {
+        @apply inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-900/5 text-slate-700 border border-slate-900/10;
+    }
+
+    .badge-soft-gold {
+        @apply inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-brand-gold/15 text-brand-gold-text border border-brand-gold/30;
+    }
+
+    .alert-pastel-success {
+        @apply flex items-start gap-2.5 p-4 rounded-xl bg-emerald-50 border border-emerald-200/80 text-emerald-900 text-sm leading-relaxed;
+    }
+
+    .alert-pastel-error {
+        @apply flex items-start gap-2.5 p-4 rounded-xl bg-rose-50 border border-rose-200/80 text-rose-900 text-sm leading-relaxed;
+    }
+
+    .data-table tbody tr {
+        height: 3rem;
+        @apply border-b border-slate-100 last:border-b-0 hover:bg-slate-50/80 transition-colors;
+    }
+
+    .data-table th,
+    .data-table td {
+        @apply px-4 py-3 align-middle;
+    }
+}
+
+/* Higher cascade priority than utility bg/border classes so user-invalid works on inputs */
+:is(input, textarea, select):user-invalid {
+    border-color: #e11d48;
+    background-color: #fff1f2;
+}
+
+[x-cloak] {
+    display: none !important;
+}
+
+@media (forced-colors: active) {
+    .surface-card {
+        border: 1px solid CanvasText;
     }
 }

@@ -31,6 +31,25 @@ class Product extends Model
         return $this->hasMany(OrderItem::class);
     }
 
+    public function getSafeDescriptionAttribute(): string
+    {
+        $html = (string) ($this->description ?? '');
+        if ($html === '') {
+            return '';
+        }
+
+        if (class_exists(\Symfony\Component\HtmlSanitizer\HtmlSanitizer::class)) {
+            $config = (new \Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig())
+                ->allowSafeElements()
+                ->allowAttribute('href', 'a')
+                ->allowLinkSchemes(['https', 'http', 'mailto']);
+
+            return (new \Symfony\Component\HtmlSanitizer\HtmlSanitizer($config))->sanitize($html);
+        }
+
+        return strip_tags($html, '<p><br><ul><ol><li><strong><em><b><i><h3><h4>');
+    }
+
     protected static function booted()
     {
         static::saved(function ($product) {

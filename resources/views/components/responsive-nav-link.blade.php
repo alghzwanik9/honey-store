@@ -2,8 +2,8 @@
 
 @php
 $classes = ($active ?? false)
-            ? 'block w-full ps-3 pe-4 py-2 border-l-4 border-brand-gold text-start text-base font-black text-brand-gold bg-brand-cream-light focus:outline-none transition duration-150 ease-in-out'
-            : 'block w-full ps-3 pe-4 py-2 border-l-4 border-transparent text-start text-base font-bold text-gray-400 hover:text-brand-gold hover:bg-brand-cream-light hover:border-brand-gold/30 focus:outline-none transition duration-150 ease-in-out';
+            ? 'block w-full ps-3 pe-4 py-2.5 border-s-4 border-brand-gold text-start text-sm font-semibold text-brand-gold-light bg-white/10 focus-visible:outline-none transition-colors duration-150 rounded-e-lg'
+            : 'block w-full ps-3 pe-4 py-2.5 border-s-4 border-transparent text-start text-sm font-medium text-slate-200 hover:text-white hover:bg-white/5 hover:border-brand-gold/40 focus-visible:outline-none transition-colors duration-150 rounded-e-lg';
 @endphp
 
 <a {{ $attributes->merge(['class' => $classes]) }}>

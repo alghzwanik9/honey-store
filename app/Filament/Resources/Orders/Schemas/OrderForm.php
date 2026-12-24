@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Orders\Schemas;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Schema;
+
 class OrderForm
 {
     public static function configure(Schema $schema): Schema
@@ -30,6 +31,14 @@ class OrderForm
                     ->numeric()
                     ->suffix('ر.س')
                     ->readonly(),
+                Select::make('payment_status')
+                    ->label('حالة الدفع (واتساب)')
+                    ->options([
+                        'pending' => 'بانتظار الدفع',
+                        'paid' => 'مدفوع',
+                    ])
+                    ->required()
+                    ->default('pending'),
                 Select::make('status')
                     ->label('حالة الطلب')
                     ->options([
