@@ -4,7 +4,7 @@
 Operate and harden **Riwaa Honey (متجر رِواء)** — monolithic Laravel 12 (`PHP 8.4` Docker) e-commerce app on `main` (guest WhatsApp checkout, `ONLINE_PAYMENTS_ENABLED=false`, Filament v5 `/admin`, Groq AI assistant, Railway hosting).
 
 ## 2) Current State
-- **Branch / Baseline:** `main` @ `41fa825` (code at `b8b5a17`; all previous commits pushed & auto-deployed to Railway).
+- **Branch / Latest Code Commit:** `main` @ `04de6ed` (auto-deployed & verified on Railway: deploy `6da7224a-fa8a-4e05-8abd-4162e08afccd` `SUCCESS`).
 - **Checks (All Green):**
   - `php artisan test`: **85 passed** (436 assertions).
   - `./vendor/bin/pint --test`: **PASS** (149 files).
@@ -18,18 +18,21 @@ Operate and harden **Riwaa Honey (متجر رِواء)** — monolithic Laravel 
 - **Production DB `users` (3 rows):** `alghzwanyk7@gmail.com` (`is_admin = 1`), `alghzwanyk6@gmail.com` (`is_admin = 0`), `asii70.k@gmail.com` (`is_admin = 0`).
 
 ## 3) Exact Stopping Point (Resume Here)
-**Brevo email, Railway cleanup, configurable `ADMIN_PATH`, and Filament MFA are all complete and verified:**
+**All code, migration, Railway cleanup, and Brevo email setup are live and verified (`04de6ed`):**
 - `LOG_STACK=single,stderr` enabled in Railway (`honey-store`).
 - `BREVO_API_KEY` set with restricted `xkeysib-...` key (`Transactional email: All`, other permissions `None`).
 - Brevo IP blocking deactivated for **API keys only** (`SMTP keys` restriction kept `Activated`).
 - Verified live on `/admin/password-reset/request` (`alghzwanyk7@gmail.com`): `368.38ms DONE` (0 errors).
 - Duplicate Railway service in `respectful-spontaneity` deleted (`0 services`).
-- Admin panel hardening added (`ADMIN_PATH` default `admin`, `ADMIN_MFA_REQUIRED` default `false`, App TOTP + recovery codes + Email MFA via `/admin/profile`).
-- **Pending user action / optional follow-ups:**
+- Production migration verified: `2026_12_24_000000_add_multi_factor_authentication_columns_to_users_table  89.86ms DONE`.
+- All 4 Supervisor processes (`php-fpm`, `nginx`, `laravel-queue`, `laravel-scheduler`) confirmed `RUNNING` with 0 errors.
+- **Resume Next Session With These Pending Steps:**
   1. Confirm reset email receipt in `alghzwanyk7@gmail.com` (Inbox/Spam) and admin login.
-  2. Enroll MFA in **`/admin/profile`** (Authenticator App and/or Email code), then optionally set `ADMIN_MFA_REQUIRED=true` in Railway.
-  3. Optionally set a custom `ADMIN_PATH` in Railway Variables (e.g., non-default slug) to obscure the admin URL.
-  4. Optional: delete legacy `db_setup.sql` / `create_sessions.sql`; domain cutover to `riwaa.store` (+ DKIM/DMARC in Brevo).
+  2. Log in to **`/admin/profile`** and enroll MFA (**Authenticator App TOTP + save recovery codes** and/or **Email code** via Brevo).
+  3. *(After MFA is enrolled)* Optionally set **`ADMIN_MFA_REQUIRED=true`** in Railway (`practical-harmony` → `honey-store` → `Variables`) to enforce MFA for all admins.
+  4. *(Optional)* Set a custom **`ADMIN_PATH=<secret-slug>`** in Railway Variables to obscure the default `/admin` URL.
+  5. *(Optional)* Delete legacy `db_setup.sql` / `create_sessions.sql` (unreferenced; `db_setup.sql` has an old `users` insert and isn't in `.dockerignore`).
+  6. *(Optional)* Domain cutover to `riwaa.store`: update `APP_URL` in Railway, `public/robots.txt`, and authenticate domain (DKIM/DMARC) in Brevo.
 
 ## 4) Done This Session
 1. **Brevo HTTPS Mailer Activated & Verified Live:**
