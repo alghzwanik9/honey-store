@@ -1,30 +1,68 @@
-<x-app-layout>
+<x-app-layout title="لوحة التحكم">
     <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-            {{ __('مرحباً بك') }}
-        </h2>
+        <h1 class="font-bold text-xl text-brand-navy leading-tight">
+            {{ __('مرحباً بك، ') . Auth::user()->name }}
+        </h1>
     </x-slot>
 
-    <div class="py-12">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
-            <div class="bg-brand-navy-light overflow-hidden shadow-2xl sm:rounded-[3rem] border border-brand-gold/10 relative">
-                <div class="absolute top-0 right-0 w-full h-2 bg-gradient-to-l from-brand-gold via-brand-gold-light to-brand-gold"></div>
-                <div class="p-16 text-gray-200 text-center">
-                    <div class="mb-10 flex justify-center">
-                        <div class="transition-all duration-500 hover:scale-110">
-                             <img src="/images/logo.png" class="h-20 md:h-28 w-auto object-contain filter drop-shadow-[0_0_15px_rgba(194,155,64,0.3)]" alt="Logo">
-                        </div>
-                    </div>
-                    <h3 class="text-4xl md:text-5xl font-black text-white mb-6">{{ __("مرحباً بك في لوحة التحكم") }}</h3>
-                    <p class="text-gray-200 mb-12 text-xl font-bold leading-relaxed">{{ __("من هنا يمكنك متابعة طلباتك وإدارة حسابك بكل فخر في متجر رِواء.") }}</p>
-                    
-                    <div class="flex justify-center mt-6">
-                        <a href="/" class="inline-flex items-center justify-center px-10 py-4 text-lg font-black text-brand-gold transition-all duration-300 transform rounded-xl hover:-translate-y-1 hover:shadow-2xl focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-gold shadow-xl bg-brand-navy hover:bg-brand-gold hover:text-brand-navy group" style="min-width: 240px; text-decoration: none;">
-                            {{ __("تسوق الآن") }}
-                            <svg class="w-6 h-6 mr-3 -ml-1 rtl:ml-3 rtl:-mr-1 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
-                        </a>
-                    </div>
+    <div class="py-8 sm:py-10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6" dir="rtl">
+            <div class="surface-card p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+                <div class="space-y-1.5">
+                    <h2 class="text-xl sm:text-2xl font-bold text-brand-navy">{{ __('لوحة حسابك في متجر رِواء') }}</h2>
+                    <p class="text-sm text-slate-600 leading-relaxed">
+                        {{ __('تابع طلباتك الحالية، حمّل فواتيرك، وحدّث بيانات حسابك بسهولة من مكان واحد.') }}
+                    </p>
                 </div>
+                <a href="{{ route('home') }}"
+                    class="inline-flex items-center justify-center gap-2 bg-brand-navy text-white hover:bg-brand-navy-light font-medium text-sm px-6 py-3 rounded-xl transition-colors shrink-0">
+                    <span>{{ __('تسوق الآن') }}</span>
+                    <svg class="w-4 h-4 text-brand-gold-light" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"
+                            d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+                    </svg>
+                </a>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+                <a href="{{ route('orders.index') }}"
+                    class="surface-card p-6 hover:shadow-calm-md hover:border-slate-300/80 transition-all group space-y-2">
+                    <div class="w-10 h-10 rounded-xl bg-brand-cream border border-slate-200/80 flex items-center justify-center text-brand-gold-text">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"
+                                d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                        </svg>
+                    </div>
+                    <h3 class="text-base font-bold text-brand-navy group-hover:text-brand-gold-text transition-colors">طلباتي</h3>
+                    <p class="text-sm text-slate-600">استعرض حالة طلباتك وتابعها عبر واتساب أو حمّل الفواتير.</p>
+                </a>
+
+                <a href="{{ route('profile.edit') }}"
+                    class="surface-card p-6 hover:shadow-calm-md hover:border-slate-300/80 transition-all group space-y-2">
+                    <div class="w-10 h-10 rounded-xl bg-brand-cream border border-slate-200/80 flex items-center justify-center text-brand-gold-text">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"
+                                d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                        </svg>
+                    </div>
+                    <h3 class="text-base font-bold text-brand-navy group-hover:text-brand-gold-text transition-colors">الملف الشخصي</h3>
+                    <p class="text-sm text-slate-600">تعديل الاسم ورقم الجوال والبريد الإلكتروني وكلمة المرور.</p>
+                </a>
+
+                @if ((bool) (Auth::user()->getAttributes()['is_admin'] ?? false))
+                    <a href="{{ url('/'.config('store.admin_path', 'admin')) }}"
+                        class="surface-card p-6 hover:shadow-calm-md hover:border-brand-gold/50 transition-all group space-y-2">
+                        <div class="w-10 h-10 rounded-xl bg-brand-navy text-brand-gold-light flex items-center justify-center">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"
+                                    d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                            </svg>
+                        </div>
+                        <h3 class="text-base font-bold text-brand-navy group-hover:text-brand-gold-text transition-colors">لوحة الإدارة</h3>
+                        <p class="text-sm text-slate-600">إدارة المنتجات والتصنيفات والطلبات وإعدادات المتجر.</p>
+                    </a>
+                @endif
             </div>
         </div>
     </div>

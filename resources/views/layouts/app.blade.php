@@ -7,65 +7,61 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="google-site-verification" content="u6I9tBc82GeY02xZ-Bd_KYRrB7-fH1XfOp4P7YYcig4" />
 
-    <title>{{ $title ?? 'متجر رِواء' }}</title>
+    <title>{{ $title ? $title . ' - متجر رِواء' : 'متجر رِواء' }}</title>
     <meta name="description"
         content="متجر رِواء.. مصدرك الموثوق للعسل البلدي الطبيعي. جودة مضمونة 100%، ننتقيها بعناية من أجود المناحل لنجعلها بين يديك.">
-
     <link rel="canonical" href="{{ url()->current() }}" />
-
     <meta property="og:site_name" content="متجر رِواء">
 
     <script type="application/ld+json">
         {
-          "@@context" : "https://schema.org",
-          "@@type" : "WebSite",
-          "name" : "متجر رِواء",
-          "alternateName" : ["متجر رِواء للعسل الطبيعي", "رِواء"],
-          "url" : "{{ url('/') }}"
+          "@@context": "https://schema.org",
+          "@@type": "WebSite",
+          "name": "متجر رِواء",
+          "alternateName": ["متجر رِواء للعسل الطبيعي", "رِواء"],
+          "url": "{{ url('/') }}"
         }
-        </script>
+    </script>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@200..1000&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 
     <link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico') }}">
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
     <link rel="manifest" href="/site.webmanifest">
-    <meta name="theme-color" content="#d97706">
+    <meta name="theme-color" content="#0f172a">
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 
-<body class="font-cairo antialiased bg-brand-cream text-gray-800">
-    <div class="min-h-screen">
+<body class="antialiased bg-brand-cream text-brand-navy min-h-screen flex flex-col">
+    <div class="flex-1 flex flex-col">
         @include('layouts.navigation')
 
         @isset($header)
-            <header class="bg-brand-cream-light border-b border-brand-gold/10 shadow-sm relative overflow-hidden">
-                <div class="absolute top-0 right-0 w-full h-0.5 bg-brand-gold"></div>
-                <div class="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
+            <header class="bg-white border-b border-slate-200/80">
+                <div class="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
                     {{ $header }}
                 </div>
             </header>
         @endisset
 
-        <main>
+        <main class="flex-1">
             {{ $slot }}
         </main>
     </div>
 
-    {{-- Footer --}}
-    <footer class="bg-brand-cream-light border-t border-brand-gold/20 mt-auto">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-            <div class="flex flex-col sm:flex-row items-center justify-between gap-2 text-sm text-gray-500">
-                <p>© {{ date('Y') }} متجر رِواء — جميع الحقوق محفوظة</p>
+    <footer class="bg-white border-t border-slate-200/80 mt-auto pb-24 sm:pb-6">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+            <div class="flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-600">
+                <p>© <span dir="ltr" class="ltr-data">{{ date('Y') }}</span> متجر رِواء — جميع الحقوق محفوظة</p>
                 <p>
-                    تم التطوير بـ ❤️ بواسطة
+                    تم التطوير بواسطة
                     <a href="https://github.com/alghzwanik9" target="_blank" rel="noopener noreferrer"
-                        class="font-semibold text-brand-gold hover:text-brand-gold/80 transition-colors duration-200">
+                        class="font-semibold text-brand-gold-text hover:text-brand-navy transition-colors ms-1">
                         KMG | AI
                     </a>
                 </p>

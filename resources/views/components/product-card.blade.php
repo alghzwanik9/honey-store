@@ -3,121 +3,99 @@
     'index' => 0,
     'badgeText' => null,
     'showCategory' => true,
+    'headingTag' => 'h3',
 ])
 
 @php
-    $staggerClass = 'stagger-' . (($index % 4) + 1);
     $isLowStock = $product->stock > 0 && $product->stock <= 5;
-    $categoryName = $product->category ? $product->category->name : '';
-
-    $badgeClasses = 'bg-brand-navy/90 text-brand-gold border-brand-gold/30';
-    if (Str::contains($categoryName, 'مجرى')) {
-        $badgeClasses = 'bg-white/90 text-gray-900 border-gray-200 shadow-md';
-    } elseif (Str::contains($categoryName, ['سلام', 'سمرة'])) {
-        $badgeClasses = 'bg-[#3E2723]/90 text-amber-100 border-[#5D4037] shadow-md';
-    } elseif (Str::contains($categoryName, 'سدر')) {
-        $badgeClasses = 'bg-[#D2691E]/90 text-white border-[#A0522D] shadow-md';
-    } elseif (Str::contains($categoryName, 'قتاد')) {
-        $badgeClasses = 'bg-[#FFD700]/90 text-amber-900 border-[#FFC107] shadow-md';
-    } elseif (Str::contains($categoryName, 'ضهيانة')) {
-        $badgeClasses = 'bg-[#FBC02D]/90 text-gray-900 border-[#F9A825] shadow-md';
-    } elseif (Str::contains($categoryName, 'مورينقا')) {
-        $badgeClasses = 'bg-brand-gold/20 backdrop-blur-md text-brand-gold-dark border-brand-gold shadow-sm';
-    }
-
+    $isOutOfStock = $product->stock <= 0;
     $imageUrl = $product->displayImageUrl();
+    $effectivePrice = $product->effectivePrice();
+    $hasDiscount = $product->sale_price > 0 && $product->sale_price < $product->price;
 @endphp
 
-<div
-    class="bg-brand-cream-light rounded-2xl shadow-sm border border-brand-gold/5 overflow-hidden flex flex-col h-full hover:shadow-2xl hover:-translate-y-1.5 transition-all duration-300 group animate-fade-in-up {{ $staggerClass }} relative">
-    @if ($badgeText)
-        <div class="absolute top-2 left-2 z-20">
-            <span class="bg-brand-navy text-brand-gold text-[10px] font-black px-2.5 py-1 rounded-full shadow-md">
-                {{ $badgeText }}
-            </span>
-        </div>
-    @endif
-
+<article class="surface-card overflow-hidden flex flex-col h-full hover:shadow-calm-md hover:border-slate-300/80 transition-all duration-200 group">
     <a href="{{ route('products.show', $product) }}" class="flex flex-col grow">
-        {{-- صورة المنتج --}}
-        <div class="relative h-64 md:h-72 w-full bg-white overflow-hidden text-center">
-            {{-- Badge: ينفد قريباً --}}
-            @if ($isLowStock)
-                <div class="absolute top-2 right-2 z-10">
-                    <span
-                        class="bg-red-500 text-white text-[10px] font-black px-2.5 py-1 rounded-full shadow-md animate-pulse">
-                        ينفد قريباً
-                    </span>
+        {{-- Product Image --}}
+        <div class="relative aspect-square w-full bg-brand-cream/40 overflow-hidden p-4 border-b border-slate-100">
+            {{-- Top Badges --}}
+            <div class="absolute top-3 inset-x-3 z-10 flex items-center justify-between gap-2 pointer-events-none">
+                <div>
+                    @if ($isOutOfStock)
+                        <span class="badge-soft-slate">نفذت الكمية</span>
+                    @elseif ($isLowStock)
+                        <span class="badge-soft-rose">ينفد قريباً</span>
+                    @endif
                 </div>
-            @endif
-
-            {{-- Weight Label --}}
-            <div class="absolute bottom-4 left-0 right-0 flex justify-center z-10 pointer-events-none">
-                @if ($product->weight)
-                    <span
-                        class="{{ $badgeClasses }} text-[10px] md:text-xs font-bold px-3 py-0.5 md:py-1 rounded-full border shadow-lg tracking-wide backdrop-blur-sm">
-                        {{ $product->weight }}
-                    </span>
-                @endif
+                <div>
+                    @if ($badgeText)
+                        <span class="badge-soft-gold">{{ $badgeText }}</span>
+                    @endif
+                </div>
             </div>
 
             <img src="{{ $imageUrl }}" alt="{{ $product->name }}"
                 loading="{{ $index < 4 ? 'eager' : 'lazy' }}"
-                class="w-full h-full object-contain bg-white p-2 transform group-hover:scale-105 transition-transform duration-700">
+                class="w-full h-full object-contain group-hover:scale-[1.03] transition-transform duration-300">
+
+            @if ($product->weight)
+                <div class="absolute bottom-3 start-3 z-10 pointer-events-none">
+                    <span class="inline-flex items-center bg-white/95 text-slate-700 border border-slate-200/90 text-xs font-medium px-2.5 py-0.5 rounded-full">
+                        {{ $product->weight }}
+                    </span>
+                </div>
+            @endif
         </div>
 
-        {{-- معلومات المنتج --}}
-        <div class="p-4 md:p-6 text-center flex flex-col items-center justify-between grow gap-2 md:gap-3 bg-brand-cream/50">
-            <div class="w-full">
+        {{-- Product Details --}}
+        <div class="p-4 sm:p-5 flex flex-col grow justify-between gap-3 text-start">
+            <div class="space-y-1.5">
                 @if ($showCategory && $product->category)
-                    <span
-                        class="text-xs font-medium tracking-wider text-brand-navy bg-brand-gold/10 border border-brand-gold/20 px-3 py-1 rounded-full mb-3 inline-block">
+                    <span class="text-xs font-medium text-brand-gold-text">
                         {{ $product->category->name }}
                     </span>
                 @endif
-                <h2
-                    class="text-sm md:text-base font-semibold text-brand-navy mb-1 group-hover:text-brand-gold transition-colors line-clamp-2 leading-relaxed">
+
+                <{{ $headingTag }} class="text-sm sm:text-base font-semibold text-brand-navy group-hover:text-brand-gold-text transition-colors line-clamp-2 leading-snug">
                     {{ $product->name }}
-                </h2>
+                </{{ $headingTag }}>
             </div>
 
-            {{-- السعر --}}
-            <div
-                class="flex items-center justify-center gap-1.5 md:gap-2 mt-3 bg-brand-beige/50 px-4 md:px-5 py-1.5 md:py-2 rounded-full border border-brand-gold/5 flex-wrap">
-                @if ($product->sale_price > 0)
-                    <span
-                        class="text-gray-400 font-medium text-xs md:text-sm line-through decoration-red-400/50 block w-full text-center -mb-1">{{ number_format($product->price) }}</span>
-                    <div class="flex items-center gap-1">
-                        <span
-                            class="text-emerald-700 font-bold text-lg md:text-xl tabular-nums">{{ number_format($product->effectivePrice()) }}</span>
+            {{-- Price --}}
+            <div class="flex items-baseline gap-2 flex-wrap pt-1">
+                @if ($hasDiscount)
+                    <div class="flex items-baseline gap-1 text-emerald-700">
+                        <span dir="ltr" class="ltr-data text-lg sm:text-xl font-bold">{{ number_format($effectivePrice) }}</span>
                         <x-currency-symbol class="text-emerald-700" />
                     </div>
+                    <span dir="ltr" class="ltr-data text-xs text-slate-500 line-through">{{ number_format($product->price) }}</span>
                 @else
-                    <div class="flex items-center gap-1">
-                        <span
-                            class="text-brand-navy font-bold text-lg md:text-xl tabular-nums">{{ number_format($product->effectivePrice()) }}</span>
-                        <x-currency-symbol class="text-brand-gold" />
+                    <div class="flex items-baseline gap-1 text-brand-navy">
+                        <span dir="ltr" class="ltr-data text-lg sm:text-xl font-bold">{{ number_format($effectivePrice) }}</span>
+                        <x-currency-symbol class="text-brand-gold-text" />
                     </div>
                 @endif
             </div>
         </div>
     </a>
 
-    {{-- زر الإضافة للسلة --}}
-    <div class="px-3 pb-3 md:px-6 md:pb-6 bg-brand-cream/50">
+    {{-- Add to Cart --}}
+    <div class="px-4 pb-4 sm:px-5 sm:pb-5 pt-0">
         <form action="{{ route('cart.add', $product) }}" method="POST">
             @csrf
             <input type="hidden" name="quantity" value="1">
-            <button type="submit"
-                class="w-full bg-brand-navy text-white font-medium text-[13px] md:text-sm py-2.5 md:py-3 px-3 md:px-6 rounded-xl hover:bg-brand-gold hover:text-brand-navy transition-all duration-300 flex items-center justify-center gap-2 group/btn shadow-md hover:shadow-brand-gold/20 btn-glow">
-                <span>أضف للسلة</span>
-                <svg xmlns="http://www.w3.org/2000/svg"
-                    class="h-4 w-4 md:h-5 md:w-5 transform group-hover/btn:scale-110 transition-transform text-brand-gold group-hover/btn:text-brand-navy"
-                    fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
-                </svg>
+            <button type="submit" @disabled($isOutOfStock)
+                class="w-full py-2.5 px-4 rounded-xl text-sm font-medium flex items-center justify-center gap-2 transition-colors duration-150 cursor-pointer {{ $isOutOfStock ? 'bg-slate-100 text-slate-500 cursor-not-allowed' : 'bg-brand-navy text-white hover:bg-brand-navy-light' }}">
+                @if ($isOutOfStock)
+                    <span>غير متوفر حالياً</span>
+                @else
+                    <svg class="w-4 h-4 text-brand-gold-light shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"
+                            d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+                    </svg>
+                    <span>أضف للسلة</span>
+                @endif
             </button>
         </form>
     </div>
-</div>
+</article>

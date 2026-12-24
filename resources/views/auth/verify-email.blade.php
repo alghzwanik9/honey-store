@@ -1,30 +1,30 @@
-<x-guest-layout>
-    <div class="mb-4 text-sm text-gray-600">
-        {{ __('Thanks for signing up! Before getting started, could you verify your email address by clicking on the link we just emailed to you? If you didn\'t receive the email, we will gladly send you another.') }}
+<x-guest-layout title="تفعيل البريد الإلكتروني">
+    <div class="mb-5">
+        <h1 class="text-xl font-bold text-brand-navy">تفعيل البريد الإلكتروني</h1>
+        <p class="mt-1.5 text-sm text-slate-600 leading-relaxed">
+            شكراً لتسجيلك في متجر رِواء. قبل البدء، يرجى تفعيل بريدك الإلكتروني عبر الرابط المرسل إليك. إذا لم يصلك البريد، يمكنك طلب إرساله مجدداً.
+        </p>
     </div>
 
     @if (session('status') == 'verification-link-sent')
-        <div class="mb-4 font-medium text-sm text-green-600">
-            {{ __('A new verification link has been sent to the email address you provided during registration.') }}
+        <div role="status" class="alert-pastel-success mb-5 font-medium">
+            تم إرسال رابط تفعيل جديد إلى بريدك الإلكتروني المسجل.
         </div>
     @endif
 
-    <div class="mt-4 flex items-center justify-between">
+    <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-2">
         <form method="POST" action="{{ route('verification.send') }}">
             @csrf
-
-            <div>
-                <x-primary-button>
-                    {{ __('Resend Verification Email') }}
-                </x-primary-button>
-            </div>
+            <x-primary-button class="w-full sm:w-auto">
+                {{ __('إعادة إرسال رابط التفعيل') }}
+            </x-primary-button>
         </form>
 
         <form method="POST" action="{{ route('logout') }}">
             @csrf
-
-            <button type="submit" class="underline text-sm text-gray-600 hover:text-gray-900 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
-                {{ __('Log Out') }}
+            <button type="submit"
+                class="w-full sm:w-auto text-sm text-slate-600 hover:text-brand-navy font-medium underline underline-offset-4 py-2 transition-colors cursor-pointer">
+                {{ __('تسجيل الخروج') }}
             </button>
         </form>
     </div>

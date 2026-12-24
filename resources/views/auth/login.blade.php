@@ -1,50 +1,51 @@
-<x-guest-layout>
-    <x-auth-session-status class="mb-4" :status="session('status')" />
+<x-guest-layout title="تسجيل الدخول">
+    <div class="mb-6">
+        <h1 class="text-xl font-bold text-brand-navy">تسجيل الدخول</h1>
+        <p class="text-sm text-slate-600 mt-1">أدخل بيانات حسابك لمتابعة طلباتك.</p>
+    </div>
 
-    <form method="POST" action="{{ route('login') }}">
+    <x-auth-session-status class="mb-5" :status="session('status')" />
+
+    <form method="POST" action="{{ route('login') }}" class="space-y-5">
         @csrf
 
         <div>
             <x-input-label for="email" :value="__('البريد الإلكتروني')" />
-            <x-text-input id="email" class="block mt-1 w-full text-black bg-white"
-                style="color: #000000 !important; background-color: #ffffff !important;" type="email" name="email"
-                :value="old('email')" required autofocus autocomplete="username" autocapitalize="none" spellcheck="false" />
+            <x-text-input id="email" dir="ltr" class="mt-1 text-end font-mono"
+                type="email" name="email" :value="old('email')"
+                required autofocus autocomplete="username" autocapitalize="none" spellcheck="false" />
             <x-input-error :messages="$errors->get('email')" class="mt-2" />
         </div>
 
-        <div class="mt-4">
+        <div>
             <x-input-label for="password" :value="__('كلمة المرور')" />
-            <x-password-input id="password" name="password"
-                required autocomplete="current-password" />
+            <x-password-input id="password" name="password" required autocomplete="current-password" />
             <x-input-error :messages="$errors->get('password')" class="mt-2" />
         </div>
 
-        <div class="block mt-4">
-            <label for="remember_me" class="inline-flex items-center group cursor-pointer">
+        <div class="flex items-center justify-between gap-4">
+            <label for="remember_me" class="inline-flex items-center gap-2 cursor-pointer">
                 <input id="remember_me" type="checkbox"
-                    class="rounded-lg border-gray-200 text-brand-gold shadow-sm focus:ring-brand-gold transition-all duration-300"
+                    class="rounded border-slate-300 text-brand-navy focus:ring-brand-gold"
                     name="remember">
-                <span
-                    class="ms-2 text-sm text-gray-400 group-hover:text-brand-navy transition-colors font-medium">{{ __('تذكرني') }}</span>
+                <span class="text-sm text-slate-700">{{ __('تذكرني') }}</span>
             </label>
-        </div>
 
-        <div class="flex items-center justify-end mt-6 gap-4">
             @if (Route::has('password.request'))
-                <a class="text-sm text-gray-400 hover:text-brand-gold transition-colors font-medium underline"
+                <a class="text-sm text-brand-gold-text hover:text-brand-navy font-medium underline underline-offset-4 transition-colors"
                     href="{{ route('password.request') }}">
                     {{ __('نسيت كلمة المرور؟') }}
                 </a>
             @endif
-
-            <x-primary-button class="ms-3">
-                {{ __('تسجيل الدخول') }}
-            </x-primary-button>
         </div>
 
-        <div class="mt-8 pt-4 border-t border-gray-700/30 text-center text-sm">
-            <span class="text-gray-400">{{ __('ليس لديك حساب؟') }}</span>
-            <a class="font-bold text-brand-gold hover:text-yellow-400 transition-colors mr-2"
+        <x-primary-button class="w-full py-3">
+            {{ __('تسجيل الدخول') }}
+        </x-primary-button>
+
+        <div class="pt-5 border-t border-slate-100 text-center text-sm text-slate-600">
+            <span>{{ __('ليس لديك حساب؟') }}</span>
+            <a class="font-semibold text-brand-gold-text hover:text-brand-navy transition-colors ms-1"
                 href="{{ route('register') }}">
                 {{ __('إنشاء حساب جديد') }}
             </a>
