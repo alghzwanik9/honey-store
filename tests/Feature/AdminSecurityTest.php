@@ -138,4 +138,48 @@ class AdminSecurityTest extends TestCase
         $this->assertIsString($nginxConf);
         $this->assertStringContainsString('try_files $uri /index.php?$query_string;', $nginxConf);
     }
+
+    public function test_admin_panel_supports_configurable_path_and_hides_link_from_non_admins(): void
+    {
+        $panel = filament()->getPanel('admin');
+        $this->assertSame(config('store.admin_path', 'admin'), $panel->getPath());
+
+        $user = User::factory()->create();
+        $admin = User::factory()->admin()->create();
+
+        config(['store.admin_path' => 'secret-panel']);
+
+        $this->actingAs($user)
+            ->get('/')
+            ->assertOk()
+            ->assertDontSee('/secret-panel');
+
+        $this->actingAs($admin)
+            ->get('/')
+            ->assertOk()
+            ->assertSee('/secret-panel');
+    }
+
+    public function test_admin_panel_enables_app_and_email_mfa_and_protects_mfa_fields(): void
+    {
+        $panel = filament()->getPanel('admin');
+
+        $this->assertTrue($panel->hasMultiFactorAuthentication());
+        $this->assertTrue($panel->hasProfile());
+        $this->assertFalse($panel->isMultiFactorAuthenticationRequired());
+        $this->assertCount(2, $panel->getMultiFactorAuthenticationProviders());
+
+        $user = new User;
+        $this->assertNotContains('app_authentication_secret', $user->getFillable());
+        $this->assertNotContains('app_authentication_recovery_codes', $user->getFillable());
+        $this->assertNotContains('has_email_authentication', $user->getFillable());
+        $this->assertContains('app_authentication_secret', $user->getHidden());
+        $this->assertContains('app_authentication_recovery_codes', $user->getHidden());
+
+        $admin = User::factory()->admin()->create();
+
+        $this->actingAs($admin)
+            ->get('/admin/profile')
+            ->assertOk();
+    }
 }

@@ -341,7 +341,7 @@
                                 class="block px-4 py-3 rounded-xl bg-brand-navy-light text-center text-sm text-gray-200 hover:bg-brand-gold hover:text-brand-navy font-bold transition">طلباتي</a>
                         </div>
                         @if ((bool) (Auth::user()->getAttributes()['is_admin'] ?? false))
-                            <a href="{{ url('/admin') }}"
+                            <a href="{{ url('/'.config('store.admin_path', 'admin')) }}"
                                 class="block px-4 py-3.5 mb-3 rounded-xl text-center text-brand-navy bg-brand-gold hover:bg-brand-gold-light font-black transition">لوحة
                                 الإدارة</a>
                         @endif

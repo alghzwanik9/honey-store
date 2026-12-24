@@ -36,7 +36,9 @@
                 @if (Route::has('login'))
                     <div class="flex gap-4 justify-center mt-4 text-sm font-medium text-gray-500">
                         @auth
-                            <a href="{{ url('/admin') }}" class="hover:text-brand-gold transition-colors">لوحة التحكم</a>
+                            @if ((bool) (Auth::user()->getAttributes()['is_admin'] ?? false))
+                                <a href="{{ url('/'.config('store.admin_path', 'admin')) }}" class="hover:text-brand-gold transition-colors">لوحة التحكم</a>
+                            @endif
                         @else
                             <a href="{{ route('login') }}" class="hover:text-brand-gold transition-colors">دخول المشرفين</a>
                         @endauth

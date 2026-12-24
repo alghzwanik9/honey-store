@@ -3,6 +3,8 @@
 namespace App\Providers\Filament;
 
 use App\Http\Middleware\AdminRedirect;
+use Filament\Auth\MultiFactor\App\AppAuthentication;
+use Filament\Auth\MultiFactor\Email\EmailAuthentication;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -27,10 +29,17 @@ class AdminPanelProvider extends PanelProvider
         return $panel
             ->default()
             ->id('admin')
-            ->path('admin')
+            ->path(config('store.admin_path', 'admin'))
             ->login()
             ->passwordReset()
+            ->profile()
             ->revealablePasswords()
+            ->multiFactorAuthentication([
+                AppAuthentication::make()
+                    ->recoverable()
+                    ->brandName('Riwaa Honey'),
+                EmailAuthentication::make(),
+            ], isRequired: (bool) config('store.admin_mfa_required', false))
             ->colors([
                 'primary' => Color::Amber,
             ])
